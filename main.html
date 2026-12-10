@@ -1,0 +1,3649 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Stronghold Crusader (2002) - Faz 3 Popülerlik, Korku, Din & Afet Motoru</title>
+<style>
+  :root {
+    --parchment-bg: #d9c396;
+    --parchment-dark: #b39866;
+    --stone-border: #4a3f31;
+    --stone-highlight: #7a6a53;
+    --ink-dark: #231709;
+    --ink-accent: #7a1c12;
+    --gold-accent: #e8b84b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #16120e;
+    font-family: "Georgia", "Times New Roman", serif;
+    color: var(--ink-dark);
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: crosshair;
+    outline: none;
+  }
+
+  /* Sol Üst Faz 1-3 Teknik Parşömen HUD */
+  #hudTopLeft {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    width: 318px;
+    background: linear-gradient(145deg, #e2cda2 0%, #c8ae7b 65%, #b59862 100%);
+    border: 3px solid var(--stone-border);
+    box-shadow: inset 0 0 0 2px var(--stone-highlight), 0 6px 18px rgba(0, 0, 0, 0.65);
+    border-radius: 4px;
+    padding: 8px 10px;
+    z-index: 20;
+  }
+
+  .hud-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid rgba(74, 63, 49, 0.45);
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+
+  .hud-title {
+    font-size: 12.5px;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+    color: var(--ink-accent);
+    text-transform: uppercase;
+  }
+
+  .compass-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #33291e;
+    color: #f4dca8;
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 2px 7px;
+    border-radius: 3px;
+    border: 1px solid #8a7455;
+    cursor: pointer;
+  }
+
+  .hud-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 8px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .hud-row-full {
+    grid-column: 1 / -1;
+    border-top: 1px dashed rgba(74, 63, 49, 0.35);
+    padding-top: 4px;
+    margin-top: 2px;
+  }
+
+  .lbl { color: #57432a; font-weight: bold; }
+  .val { font-family: "Courier New", monospace; font-weight: bold; color: #1d1409; }
+
+  .tag-pill {
+    display: inline-block;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-family: monospace;
+    font-weight: bold;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+  }
+  .tag-on { background: #2c6b2f; color: #e9f7e9; }
+  .tag-off { background: #6b2c2c; color: #fbeaea; }
+  .tag-warn { background: #8c5811; color: #fff3db; }
+
+  .hud-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 2px solid rgba(74, 63, 49, 0.45);
+  }
+
+  .crusader-btn {
+    flex: 1 1 auto;
+    background: linear-gradient(180deg, #5e4e3b 0%, #3b3023 100%);
+    color: #f3dfb5;
+    border: 1px solid #8d785b;
+    border-radius: 3px;
+    padding: 4px 6px;
+    font-size: 10.5px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+  }
+  .crusader-btn:hover { background: linear-gradient(180deg, #735f48 0%, #4b3d2d 100%); color: #fff2d4; }
+  .crusader-btn.active-tool {
+    background: linear-gradient(180deg, #962d1e 0%, #5e180e 100%);
+    border-color: #f0b95e;
+    color: #fff3d1;
+  }
+
+  /* Sağ Üst Krallık Ekonomi & Korku/Din Özeti */
+  #hudKingdomBar {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    background: linear-gradient(145deg, #e2cda2 0%, #c4a772 100%);
+    border: 3px solid var(--stone-border);
+    box-shadow: inset 0 0 0 2px var(--stone-highlight), 0 6px 18px rgba(0,0,0,0.65);
+    border-radius: 4px;
+    padding: 8px 11px;
+    z-index: 20;
+    min-width: 300px;
+    max-width: 400px;
+  }
+
+  .econ-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    font-size: 11.5px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .econ-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(51, 41, 30, 0.14);
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(74, 63, 49, 0.35);
+    font-weight: bold;
+  }
+
+  .econ-inv-mini {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(74, 63, 49, 0.4);
+    font-size: 10.5px;
+    font-family: "Courier New", monospace;
+    font-weight: bold;
+    color: #2c1e0d;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+
+  /* Sağ Alt Kâtip (Scribe) Yüz Rozeti */
+  #scribeWidget {
+    position: fixed;
+    right: 12px;
+    bottom: 122px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: linear-gradient(145deg, #ead7ae 0%, #c4a66e 100%);
+    border: 3px solid #3f3224;
+    box-shadow: inset 0 0 0 2px #8b7454, 0 8px 22px rgba(0,0,0,0.75);
+    border-radius: 40px 8px 8px 40px;
+    padding: 5px 12px 5px 6px;
+    cursor: pointer;
+    z-index: 26;
+    transition: transform 0.08s ease;
+  }
+  #scribeWidget:hover { transform: scale(1.03); }
+
+  .scribe-face-ring {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3px solid #3a2d1e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .face-happy { background: radial-gradient(circle at 35% 35%, #5fd068, #24782c); }
+  .face-neutral { background: radial-gradient(circle at 35% 35%, #f5d35a, #a67c18); }
+  .face-angry { background: radial-gradient(circle at 35% 35%, #ef6656, #8f1d14); }
+
+  .scribe-info {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.22;
+  }
+  .scribe-pop-num {
+    font-size: 17px;
+    font-weight: bold;
+    font-family: "Courier New", monospace;
+    color: #1e1306;
+  }
+  .scribe-trend {
+    font-size: 11px;
+    font-weight: bold;
+    font-family: monospace;
+  }
+  .scribe-hint {
+    font-size: 9.5px;
+    color: #4f3d28;
+    font-weight: bold;
+  }
+
+  /* Seçili Bina Denetçisi */
+  #buildingInspector {
+    position: fixed;
+    top: 132px;
+    right: 8px;
+    width: 300px;
+    background: linear-gradient(145deg, #e5d1a7 0%, #c5a974 100%);
+    border: 3px solid var(--stone-border);
+    box-shadow: inset 0 0 0 2px var(--stone-highlight), 0 8px 22px rgba(0,0,0,0.7);
+    border-radius: 4px;
+    padding: 9px 11px;
+    z-index: 22;
+    display: none;
+  }
+
+  .insp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid rgba(74, 63, 49, 0.45);
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+  }
+
+  .insp-title { font-weight: bold; font-size: 13px; color: var(--ink-accent); }
+  .insp-close {
+    background: #4a3525;
+    color: #f7e4bc;
+    border: 1px solid #8c7252;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+
+  .insp-body { font-size: 11.5px; line-height: 1.4; }
+  .recipe-group { display: flex; gap: 5px; margin-top: 6px; }
+  .recipe-btn {
+    flex: 1;
+    padding: 4px 6px;
+    font-size: 11px;
+    font-weight: bold;
+    font-family: inherit;
+    border-radius: 3px;
+    border: 2px solid #6e593f;
+    background: #d8c193;
+    color: #2a1c0c;
+    cursor: pointer;
+  }
+  .recipe-btn.selected { background: #2f5e2e; color: #f3fbe9; border-color: #a9d98e; }
+
+  /* Parşömen Modalları: Pazar Yeri & Kâtip Raporu */
+  .parchment-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(680px, 95vw);
+    max-height: 84vh;
+    background: linear-gradient(145deg, #ecdbb6 0%, #c9ac76 100%);
+    border: 4px solid #3f3325;
+    box-shadow: inset 0 0 0 2px #8b7658, 0 20px 50px rgba(0,0,0,0.86);
+    border-radius: 6px;
+    padding: 12px 15px;
+    z-index: 42;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .market-tabs { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+  .market-list {
+    overflow-y: auto;
+    max-height: 50vh;
+    border: 2px solid rgba(74, 63, 49, 0.45);
+    border-radius: 4px;
+    background: rgba(255, 246, 224, 0.45);
+    padding: 6px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .market-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 1.1fr 1.5fr;
+    align-items: center;
+    gap: 6px;
+    background: rgba(212, 187, 138, 0.65);
+    border: 1px solid rgba(74, 63, 49, 0.35);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 11.5px;
+  }
+  .mkt-btns { display: flex; gap: 4px; justify-content: flex-end; }
+  .mkt-btn {
+    padding: 3px 6px;
+    font-size: 10.5px;
+    font-weight: bold;
+    border-radius: 3px;
+    border: 1px solid #4a3b2a;
+    cursor: pointer;
+    font-family: monospace;
+  }
+  .mkt-buy { background: #2d6630; color: #f1faee; }
+  .mkt-sell { background: #7d3222; color: #fff1eb; }
+
+  /* Kâtip Raporu İç Düzeni */
+  .scribe-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 10px;
+  }
+  .scribe-factors {
+    background: rgba(255, 248, 229, 0.52);
+    border: 2px solid rgba(74, 63, 49, 0.4);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .factor-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    border-bottom: 1px dashed rgba(74, 63, 49, 0.25);
+  }
+  .factor-pos { color: #1f6b24; font-weight: bold; font-family: monospace; }
+  .factor-neg { color: #9c1f14; font-weight: bold; font-family: monospace; }
+  .factor-zero { color: #5c4b35; font-weight: bold; font-family: monospace; }
+
+  .scribe-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 11.5px;
+  }
+  .ctrl-card {
+    background: rgba(255, 248, 229, 0.52);
+    border: 2px solid rgba(74, 63, 49, 0.4);
+    border-radius: 4px;
+    padding: 7px 9px;
+  }
+  .ctrl-card-title {
+    font-weight: bold;
+    color: var(--ink-accent);
+    margin-bottom: 5px;
+    font-size: 12px;
+  }
+  .ration-btns, .tax-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .opt-btn {
+    flex: 1 1 auto;
+    padding: 4px 5px;
+    font-size: 10.5px;
+    font-weight: bold;
+    border: 1px solid #635039;
+    background: #dec89c;
+    color: #241708;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .opt-btn.active {
+    background: #872719;
+    color: #fff3d1;
+    border-color: #eab955;
+  }
+
+  /* Alt İnşaat Seçim Çubuğu */
+  #buildDock {
+    position: fixed;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(1060px, 98vw);
+    background: linear-gradient(180deg, #d8c091 0%, #b89b66 100%);
+    border: 3px solid #433729;
+    box-shadow: inset 0 0 0 2px #847053, 0 8px 24px rgba(0, 0, 0, 0.78);
+    border-radius: 5px;
+    padding: 6px 9px;
+    z-index: 25;
+  }
+
+  .dock-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    border-bottom: 2px solid rgba(67, 55, 41, 0.4);
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+  }
+
+  .cat-tabs { display: flex; flex-wrap: wrap; gap: 3px; }
+  .cat-btn {
+    background: #46392b;
+    color: #ebd6ab;
+    border: 1px solid #7d694e;
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .cat-btn:hover { background: #5a4a38; }
+  .cat-btn.active { background: #872719; color: #fff2d2; border-color: #eab955; }
+
+  .dock-tools { display: flex; align-items: center; gap: 4px; }
+  .bldg-cards { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+  .bldg-card {
+    flex: 0 0 auto;
+    min-width: 112px;
+    background: linear-gradient(180deg, #efe0be 0%, #d4bc8c 100%);
+    border: 2px solid #5e4e3a;
+    border-radius: 4px;
+    padding: 4px 7px;
+    cursor: pointer;
+  }
+  .bldg-card:hover { border-color: #8f2a1b; background: linear-gradient(180deg, #f7ead0 0%, #dec798 100%); }
+  .bldg-card.selected {
+    border-color: #9e2113;
+    box-shadow: inset 0 0 0 1px #9e2113, 0 0 8px rgba(232, 184, 75, 0.75);
+    background: linear-gradient(180deg, #fff3d6 0%, #e7cd96 100%);
+  }
+  .bldg-card-name { font-size: 11px; font-weight: bold; color: #241708; white-space: nowrap; }
+  .bldg-card-cost { font-size: 10px; font-family: monospace; font-weight: bold; color: #6b2414; margin-top: 1px; }
+  .bldg-card-biome { font-size: 9px; color: #4b3d2a; margin-top: 1px; }
+
+  #statusToast {
+    position: fixed;
+    bottom: 116px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(28, 21, 14, 0.94);
+    color: #f5deb0;
+    border: 2px solid #9c7e54;
+    border-radius: 4px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: bold;
+    z-index: 35;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  #bootOverlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #2d2216 0%, #120d08 100%);
+    color: #ebd5a7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    transition: opacity 0.3s ease;
+  }
+  .boot-box {
+    border: 3px solid #7c674b;
+    background: #211911;
+    padding: 20px 30px;
+    border-radius: 4px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+  }
+  .boot-title { font-size: 19px; color: #eab955; margin-bottom: 7px; letter-spacing: 1px; }
+  .boot-sub { font-size: 12.5px; color: #cbb58b; font-family: monospace; }
+
+  @media (max-width: 780px) {
+    #hudTopLeft { width: 250px; padding: 6px; }
+    #hudKingdomBar { min-width: 215px; padding: 6px 8px; }
+    .scribe-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bootOverlay">
+  <div class="boot-box">
+    <div class="boot-title">STRONGHOLD CRUSADER (2002) - FAZ 3</div>
+    <div class="boot-sub">RGB565 Prizmalar, Korku/Din Yapıları, Rahipler ve Kâtip Sistemi Fırınlanıyor...</div>
+  </div>
+</div>
+
+<canvas id="gameCanvas" tabindex="0"></canvas>
+
+<!-- Sol Üst Faz 1-3 Teknik & Debug HUD -->
+<div id="hudTopLeft">
+  <div class="hud-header">
+    <span class="hud-title">Crusader Engine v3.0</span>
+    <span class="compass-badge" id="btnRotateHud" title="Döndür (Q/E)">
+      <span id="hudCompassArrow">▲</span>
+      <span id="hudRotText">0° KUZEY</span>
+    </span>
+  </div>
+
+  <div class="hud-grid">
+    <div><span class="lbl">FPS / Sim:</span> <span class="val" id="hudFps">60 / 20Hz</span></div>
+    <div><span class="lbl">Zoom:</span> <span class="val" id="hudZoom">1.00x</span></div>
+    <div><span class="lbl">X-Ray (Space):</span> <span id="hudXray" class="tag-pill tag-off">KAPALI</span></div>
+    <div><span class="lbl">Tohum:</span> <span class="val" id="hudSeed">#1187</span></div>
+
+    <div class="hud-row-full">
+      <div><span class="lbl">Karo (gx, gy, z):</span> <span class="val" id="hudCoord">(-, -, -)</span></div>
+      <div><span class="lbl">Biyom:</span> <span class="val" id="hudBiome">-</span></div>
+      <div style="margin-top:2px; display:flex; gap:4px; flex-wrap:wrap;">
+        <span id="hudBuildFlag" class="tag-pill tag-off">İnşaat: -</span>
+        <span id="hudFarmFlag" class="tag-pill tag-off">Tarım: -</span>
+      </div>
+      <div style="margin-top:2px;"><span class="lbl">Yapı / Rezerv:</span> <span class="val" id="hudEntity">-</span></div>
+      <div style="margin-top:2px; font-size:10px; color:#5a3c1e;">
+        <b>Debug:</b> [T] Moloz | [B] Yangın Başlat | [V] Veba Bulutu | [P] Kâtip
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-actions">
+    <button class="crusader-btn" id="btnFocusP1" title="Kısayol: 1">Mavi (1)</button>
+    <button class="crusader-btn" id="btnFocusP2" title="Kısayol: 2">Turuncu (2)</button>
+    <button class="crusader-btn" id="btnTestFire" title="İmleçteki binayı tutuştur (B)">Yangın (B)</button>
+    <button class="crusader-btn" id="btnTestPlague" title="İmleçte veba bulutu doğur (V)">Veba (V)</button>
+    <button class="crusader-btn" id="btnNewSeed">Yeni Vadi</button>
+  </div>
+</div>
+
+<!-- Sağ Üst Krallık Hazinesi, Nüfus, Korku, Din ve Depo Özeti -->
+<div id="hudKingdomBar">
+  <div class="econ-stats-row">
+    <div class="econ-badge" title="Krallık Altın Hazinesi">
+      <span>Altın:</span> <span class="val" id="uiGold">1000</span>
+    </div>
+    <div class="econ-badge" title="Boşta Köylü / Toplam Nüfus / Konut Kapasitesi">
+      <span>Nüfus:</span> <span class="val" id="uiPop">8/8 (Max 8)</span>
+    </div>
+    <div class="econ-badge" title="Korku Faktörü (-5 Kötü .. +5 İyi)">
+      <span>Korku:</span> <span class="val" id="uiFear">0</span>
+    </div>
+    <div class="econ-badge" title="Ahır At Havuzu">
+      <span>At:</span> <span class="val" id="uiHorses">0</span>
+    </div>
+  </div>
+  <div class="econ-inv-mini" id="uiStockSummary">
+    Odun:40 Taş:20 Demir:0 Zift:0 | Gıda:50 | Silah:0
+  </div>
+</div>
+
+<!-- Sağ Alt Kâtip (Scribe) Canlı Popülerlik Rozeti -->
+<div id="scribeWidget" title="Kâtip Popülerlik, Tayın & Vergi Raporunu Aç (Kısayol: P)">
+  <div class="scribe-face-ring face-happy" id="scribeFaceRing">
+    <svg id="scribeFaceSvg" width="38" height="38" viewBox="0 0 38 38"></svg>
+  </div>
+  <div class="scribe-info">
+    <div>
+      <span class="scribe-pop-num" id="scribePopVal">100</span>
+      <span class="scribe-trend" id="scribeTrendVal">(+0)</span>
+    </div>
+    <span class="scribe-hint">Kâtip Raporu [P]</span>
+  </div>
+</div>
+
+<!-- Seçili Bina Bilgi & Reçete Denetçisi -->
+<div id="buildingInspector">
+  <div class="insp-header">
+    <span class="insp-title" id="inspTitle">Bina Detayı</span>
+    <button class="insp-close" id="btnCloseInspector">Kapat</button>
+  </div>
+  <div class="insp-body" id="inspBody"></div>
+</div>
+
+<!-- Pazar Yeri (MARKET) Alış / Satış Penceresi -->
+<div id="marketModal" class="parchment-modal">
+  <div class="insp-header">
+    <span class="insp-title">Haçlı Pazar Yeri - Fiziksel Depo Ticareti</span>
+    <button class="insp-close" id="btnCloseMarket">Kapat (ESC)</button>
+  </div>
+  <div class="market-tabs" id="marketTabs"></div>
+  <div class="market-list" id="marketList"></div>
+</div>
+
+<!-- Kâtip (Scribe) Popülerlik, Tayın ve Vergi Parşömen Raporu -->
+<div id="scribeModal" class="parchment-modal">
+  <div class="insp-header">
+    <span class="insp-title">Kâtip Raporu — Krallık Popülerliği, Tayın, Vergi & Korku</span>
+    <button class="insp-close" id="btnCloseScribe">Kapat (ESC)</button>
+  </div>
+  <div class="scribe-grid">
+    <div class="scribe-factors" id="scribeBreakdownBox"></div>
+    <div class="scribe-controls">
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">Ambar Tayın Dağıtımı (5 Kademe)</div>
+        <div class="ration-btns" id="scribeRationBtns"></div>
+        <div id="scribeFoodInfo" style="margin-top:5px; font-size:10.5px; color:#4b3a26;"></div>
+      </div>
+      <div class="ctrl-card">
+        <div class="ctrl-card-title">Krallık Vergi & Rüşvet Oranı (10 Kademe)</div>
+        <div class="tax-btns" id="scribeTaxBtns"></div>
+        <div id="scribeTaxInfo" style="margin-top:5px; font-size:10.5px; color:#4b3a26;"></div>
+      </div>
+      <div class="ctrl-card" id="scribeFearReligionInfo"></div>
+    </div>
+  </div>
+</div>
+
+<div id="statusToast"></div>
+
+<!-- Alt İnşaat Seçim ve Buldozer Çubuğu -->
+<div id="buildDock">
+  <div class="dock-top-bar">
+    <div class="cat-tabs" id="buildCatTabs"></div>
+    <div class="dock-tools">
+      <button class="crusader-btn" id="btnOpenScribeDock" title="Kısayol: P">Tayın & Vergi (P)</button>
+      <button class="crusader-btn" id="btnBulldozer" title="Kısayol: X (Sağ tık iptal)">Buldozer (X)</button>
+      <button class="crusader-btn" id="btnCancelTool" title="Sağ Tık veya ESC">Seçimi Bırak</button>
+    </div>
+  </div>
+  <div class="bldg-cards" id="buildCardList"></div>
+</div>
+
+<script>
+"use strict";
+
+// === [S01: CONSTANTS & DB] ===
+const CFG = Object.freeze({
+  MAP_SIZE: 144,
+  CHUNK_SIZE: 16,
+  CHUNKS_PER_AXIS: 9,
+  TILE_W: 64,
+  TILE_H: 32,
+  HALF_W: 32,
+  HALF_H: 16,
+  ELEV_PX: 12,
+  MAX_ELEV: 4,
+  SIM_HZ: 20,
+  SIM_DT: 0.05,
+  ZOOM_MIN: 0.5,
+  ZOOM_MAX: 2.0,
+  EDGE_SCROLL_MARGIN: 18,
+  CAM_SPEED: 680,
+  MAX_PARTICLES: 2048,
+  PARTICLE_STRIDE: 12,
+  XRAY_CUT_HEIGHT: 6,
+  TREE_REGROW_SEC: 180.0,
+  POP_CYCLE_SEC: 4.0,
+  PRIEST_BLESS_RADIUS: 3.5,
+  PRIEST_BLESS_SEC: 120.0,
+  PLAGUE_CLEAN_SEC: 6.0
+});
+
+const BIOME = Object.freeze({
+  DESERT_SAND: 0,
+  OASIS_GRASS: 1,
+  ROCK_BOULDERS: 2,
+  IRON_ORE: 3,
+  MARSH_PITCH: 4,
+  SHALLOW_FORD: 5,
+  DEEP_WATER: 6,
+  DATE_PALM: 7
+});
+
+const TILE_FLAG = Object.freeze({
+  BUILDABLE: 1 << 0,
+  FARMABLE: 1 << 1,
+  WALKABLE: 1 << 2,
+  QUARRY_ONLY: 1 << 3,
+  IRON_ONLY: 1 << 4,
+  PITCH_ONLY: 1 << 5,
+  WATER: 1 << 6,
+  OCCUPIED: 1 << 7,
+  STUMP: 1 << 8
+});
+
+const BIOME_DB = Object.freeze([
+  { id: 0, code: "DESERT_SAND",   tr: "Çöl Kumu",       flags: TILE_FLAG.BUILDABLE | TILE_FLAG.WALKABLE,   topCol: [216, 182, 118], cliffCol: [164, 128, 76] },
+  { id: 1, code: "OASIS_GRASS",   tr: "Vaha Çayırı",    flags: TILE_FLAG.FARMABLE | TILE_FLAG.WALKABLE,    topCol: [106, 152, 62],  cliffCol: [128, 108, 66] },
+  { id: 2, code: "ROCK_BOULDERS", tr: "Kayalık Taş",    flags: TILE_FLAG.QUARRY_ONLY | TILE_FLAG.WALKABLE, topCol: [152, 142, 124], cliffCol: [118, 108, 92] },
+  { id: 3, code: "IRON_ORE",      tr: "Demir Damarı",   flags: TILE_FLAG.IRON_ONLY | TILE_FLAG.WALKABLE,   topCol: [154, 88, 56],   cliffCol: [116, 62, 38]  },
+  { id: 4, code: "MARSH_PITCH",   tr: "Zift Bataklığı", flags: TILE_FLAG.PITCH_ONLY | TILE_FLAG.WALKABLE,  topCol: [44, 46, 38],    cliffCol: [66, 60, 48]   },
+  { id: 5, code: "SHALLOW_FORD",  tr: "Sığ Geçit",      flags: TILE_FLAG.WALKABLE | TILE_FLAG.WATER,       topCol: [84, 148, 156],  cliffCol: [122, 108, 78] },
+  { id: 6, code: "DEEP_WATER",    tr: "Derin Nehir",    flags: TILE_FLAG.WATER,                            topCol: [38, 92, 126],   cliffCol: [88, 84, 68]   },
+  { id: 7, code: "DATE_PALM",     tr: "Hurma Ağacı",    flags: TILE_FLAG.WALKABLE,                         topCol: [132, 158, 74],  cliffCol: [142, 116, 70] }
+]);
+
+const TEAM_DB = Object.freeze({
+  1: { id: 1, name: "Lord Mavi (Oyuncu 1)", primary: [42, 98, 196], secondary: [225, 235, 250], silhouette: "rgba(56, 136, 255, 0.58)" },
+  2: { id: 2, name: "Emir Turuncu (Rakip 2)", primary: [218, 108, 28], secondary: [252, 224, 166], silhouette: "rgba(255, 142, 42, 0.58)" }
+});
+
+// Faz 3: 5 Tayın Kademesi ve 10 Vergi Kademesi Tabloları
+const RATION_TIERS = Object.freeze([
+  { id: 0, tr: "Yok (0x)",    mult: 0.0, popDelta: -8 },
+  { id: 1, tr: "Yarım (0.5x)", mult: 0.5, popDelta: -4 },
+  { id: 2, tr: "Tam (1.0x)",   mult: 1.0, popDelta:  0 },
+  { id: 3, tr: "Ekstra (1.5x)",mult: 1.5, popDelta: +4 },
+  { id: 4, tr: "Çift (2.0x)",  mult: 2.0, popDelta: +8 }
+]);
+
+const TAX_TIERS = Object.freeze([
+  { level: 1,  tr: "1: Cömert Rüşvet", rate: -1.0, popDelta: +7  },
+  { level: 2,  tr: "2: Büyük Rüşvet",  rate: -0.6, popDelta: +5  },
+  { level: 3,  tr: "3: Küçük Rüşvet",  rate: -0.3, popDelta: +3  },
+  { level: 4,  tr: "4: Vergi Yok",     rate:  0.0, popDelta:  0  },
+  { level: 5,  tr: "5: Düşük Vergi",   rate: +0.3, popDelta: -2  },
+  { level: 6,  tr: "6: Ortalama",      rate: +0.6, popDelta: -4  },
+  { level: 7,  tr: "7: Yüksek",        rate: +0.9, popDelta: -6  },
+  { level: 8,  tr: "8: Ağır Vergi",    rate: +1.2, popDelta: -8  },
+  { level: 9,  tr: "9: Dışlayıcı",     rate: +1.6, popDelta: -12 },
+  { level: 10, tr: "10: Acımasız",     rate: +2.0, popDelta: -16 }
+]);
+
+const FOOD_CODES = Object.freeze(["BREAD", "MEAT", "APPLE", "CHEESE"]);
+
+const GOODS_DB = Object.freeze({
+  WOOD:          { code: "WOOD", tr: "Odun", storage: "STOCKPILE", sliceCap: 48, buy: 4,  sell: 2,  col: [148, 98, 48],  alt: [198, 154, 92] },
+  STONE:         { code: "STONE", tr: "Taş", storage: "STOCKPILE", sliceCap: 48, buy: 14, sell: 7,  col: [176, 168, 152], alt: [138, 130, 116] },
+  IRON:          { code: "IRON", tr: "Demir Külçe", storage: "STOCKPILE", sliceCap: 24, buy: 45, sell: 22, col: [112, 118, 128], alt: [164, 92, 62] },
+  PITCH:         { code: "PITCH", tr: "Ham Zift", storage: "STOCKPILE", sliceCap: 24, buy: 40, sell: 20, col: [42, 44, 40],  alt: [86, 76, 58] },
+  WHEAT:         { code: "WHEAT", tr: "Buğday", storage: "STOCKPILE", sliceCap: 32, buy: 16, sell: 8,  col: [222, 186, 78], alt: [184, 146, 52] },
+  FLOUR:         { code: "FLOUR", tr: "Un Çuvalı", storage: "STOCKPILE", sliceCap: 32, buy: 24, sell: 12, col: [232, 224, 204], alt: [196, 182, 154] },
+  HOPS:          { code: "HOPS", tr: "Şerbetçiotu", storage: "STOCKPILE", sliceCap: 24, buy: 18, sell: 9,  col: [96, 156, 54],  alt: [72, 122, 38] },
+  ALE:           { code: "ALE", tr: "Bira Fıçısı", storage: "STOCKPILE", sliceCap: 16, buy: 32, sell: 16, col: [136, 86, 42],  alt: [186, 148, 72] },
+
+  MEAT:          { code: "MEAT", tr: "Av Eti", storage: "GRANARY", sliceCap: 65, buy: 10, sell: 5,  col: [178, 58, 52],  alt: [226, 198, 178] },
+  APPLE:         { code: "APPLE", tr: "Elma", storage: "GRANARY", sliceCap: 65, buy: 8,  sell: 4,  col: [198, 46, 38],  alt: [124, 168, 56] },
+  CHEESE:        { code: "CHEESE", tr: "Peynir", storage: "GRANARY", sliceCap: 65, buy: 10, sell: 5,  col: [236, 196, 68], alt: [204, 162, 48] },
+  BREAD:         { code: "BREAD", tr: "Ekmek", storage: "GRANARY", sliceCap: 65, buy: 8,  sell: 4,  col: [216, 152, 58], alt: [238, 186, 88] },
+
+  BOW:           { code: "BOW", tr: "Yay", storage: "ARMORY", sliceCap: 14, buy: 60,  sell: 30, col: [152, 104, 52], alt: [216, 204, 178] },
+  CROSSBOW:      { code: "CROSSBOW", tr: "Arbalet", storage: "ARMORY", sliceCap: 14, buy: 100, sell: 50, col: [118, 78, 42],  alt: [144, 152, 162] },
+  SPEAR:         { code: "SPEAR", tr: "Mızrak", storage: "ARMORY", sliceCap: 14, buy: 40,  sell: 20, col: [158, 114, 62], alt: [176, 184, 194] },
+  PIKE:          { code: "PIKE", tr: "Kargı", storage: "ARMORY", sliceCap: 14, buy: 72,  sell: 36, col: [132, 92, 48],  alt: [186, 194, 204] },
+  MACE:          { code: "MACE", tr: "Gürz", storage: "ARMORY", sliceCap: 14, buy: 110, sell: 55, col: [118, 124, 134], alt: [88, 64, 42] },
+  SWORD:         { code: "SWORD", tr: "Kılıç", storage: "ARMORY", sliceCap: 14, buy: 120, sell: 60, col: [186, 196, 208], alt: [218, 174, 66] },
+  LEATHER_ARMOR: { code: "LEATHER_ARMOR", tr: "Deri Zırh", storage: "ARMORY", sliceCap: 14, buy: 70,  sell: 35, col: [136, 84, 44],  alt: [98, 58, 28] },
+  METAL_ARMOR:   { code: "METAL_ARMOR", tr: "Çelik Zırh", storage: "ARMORY", sliceCap: 14, buy: 130, sell: 65, col: [168, 178, 192], alt: [112, 120, 132] }
+});
+
+const BUILD_CATEGORIES = Object.freeze([
+  { id: "INFRA", tr: "Depo & Afet" },
+  { id: "RAW",   tr: "Hammadde" },
+  { id: "FOOD",  tr: "Tarım & Gıda" },
+  { id: "WEAP",  tr: "Silah & Zırh" },
+  { id: "CIVIC", tr: "Konut, Bira & Din" },
+  { id: "GOOD",  tr: "İyi Şeyler (+F)" },
+  { id: "BAD",   tr: "Kötü Şeyler (-F)" }
+]);
+
+const BAYER_4X4 = Object.freeze([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
+const SUN_RAW_LEN = Math.hypot(-0.6, -0.4, 0.7);
+const SUN_DIR = Object.freeze({ x: -0.6 / SUN_RAW_LEN, y: -0.4 / SUN_RAW_LEN, z: 0.7 / SUN_RAW_LEN });
+
+// Kutu tanımlama yardımcısı [x0, y0, z0, x1, y1, z1, mat] -> nesne
+const B = (x0, y0, z0, x1, y1, z1, mat) => ({ x0, y0, z0, x1, y1, z1, mat });
+
+// Veri Güdümlü Faz 1 + Faz 2 + Faz 3 Tüm Bina Tablosu
+const BUILDING_DB = Object.freeze({
+  KEEP: {
+    code: "KEEP", tr: "Sakson Kale İçi", cat: null, w: 7, h: 7, tall: true, roofHeightZ: 5.9, maxHp: 2000, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 0, workers: 0, housing: 8,
+    palette: { base: [198, 174, 132], trim: [172, 148, 108], dark: [116, 98, 72], wood: [112, 74, 42], slit: [38, 32, 26] },
+    boxes: [
+      B(0.15,0.15,0, 6.85,6.85,12,"trim"), B(0.4,0.4,12, 6.6,1.25,34,"base"), B(0.4,5.75,12, 6.6,6.6,34,"base"),
+      B(0.4,1.25,12, 1.25,5.75,34,"base"), B(5.75,1.25,12, 6.6,5.75,34,"base"), B(1.35,1.35,12, 5.65,5.65,68,"base"),
+      B(1.55,1.55,68, 5.45,5.45,71,"dark"), B(0.95,0.95,12, 2.25,2.25,82,"trim"), B(4.75,0.95,12, 6.05,2.25,82,"trim"),
+      B(0.95,4.75,12, 2.25,6.05,82,"trim"), B(4.75,4.75,12, 6.05,6.05,82,"trim"), B(2.9,6.45,12, 4.1,6.72,28,"wood"),
+      B(3.35,5.55,42, 3.65,5.75,56,"slit"), B(5.55,3.35,42, 5.75,3.65,56,"slit")
+    ]
+  },
+  CAMPFIRE: {
+    code: "CAMPFIRE", tr: "Kamp Ateşi", cat: null, w: 2, h: 2, tall: false, maxHp: 999, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 0, workers: 0,
+    palette: { stone: [128, 120, 108], wood: [108, 68, 36], ember: [224, 96, 28] },
+    boxes: [B(0.55,0.55,0, 1.45,1.45,4,"stone"), B(0.72,0.68,4, 1.28,1.32,8,"wood"), B(0.82,0.82,7, 1.18,1.18,11,"ember")]
+  },
+
+  // --- DEPO, ALTYAPI & AFET SAVUNMASI (WATER_POT, APOTHECARY) ---
+  STOCKPILE: {
+    code: "STOCKPILE", tr: "Depo Meydanı", cat: "INFRA", w: 4, h: 4, tall: false, adjacentSameType: true, passable: true, maxHp: 400, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 0, workers: 0,
+    palette: { base: [168, 146, 112], trim: [132, 112, 82], wood: [118, 82, 46] },
+    boxes: [
+      B(0.06,0.06,0, 3.94,3.94,4,"base"), B(0.14,0.14,4, 1.92,1.92,5,"trim"), B(2.08,0.14,4, 3.86,1.92,5,"trim"),
+      B(0.14,2.08,4, 1.92,3.86,5,"trim"), B(2.08,2.08,4, 3.86,3.86,5,"trim"), B(0.1,0.1,4, 0.28,0.28,11,"wood"),
+      B(3.72,0.1,4, 3.9,0.28,11,"wood"), B(0.1,3.72,4, 0.28,3.9,11,"wood"), B(3.72,3.72,4, 3.9,3.9,11,"wood")
+    ]
+  },
+  GRANARY: {
+    code: "GRANARY", tr: "Tahıl Ambarı", cat: "INFRA", w: 3, h: 3, tall: true, adjacentSameType: true, maxHp: 350, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 5, costGold: 0, workers: 0,
+    palette: { base: [152, 108, 62], trim: [122, 82, 44], dark: [92, 62, 34], stone: [154, 142, 122], straw: [214, 178, 92] },
+    boxes: [
+      B(0.2,0.2,0, 0.72,0.72,8,"stone"), B(2.28,0.2,0, 2.8,0.72,8,"stone"), B(0.2,2.28,0, 0.72,2.8,8,"stone"),
+      B(2.28,2.28,0, 2.8,2.8,8,"stone"), B(0.15,0.15,8, 2.85,2.85,12,"trim"), B(0.22,0.22,12, 2.78,0.52,30,"base"),
+      B(0.22,0.52,12, 0.52,2.78,30,"base"), B(2.48,2.48,12, 2.74,2.74,30,"dark"), B(0.14,0.14,30, 1.85,1.85,36,"straw")
+    ]
+  },
+  ARMORY: {
+    code: "ARMORY", tr: "Cephanelik", cat: "INFRA", w: 3, h: 3, tall: true, adjacentSameType: true, maxHp: 450, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 5, costGold: 0, workers: 0,
+    palette: { base: [182, 166, 138], trim: [142, 128, 104], wood: [108, 72, 38], iron: [92, 98, 108] },
+    boxes: [
+      B(0.12,0.12,0, 2.88,2.88,8,"trim"), B(0.22,0.22,8, 2.78,0.58,32,"base"), B(0.22,0.58,8, 0.58,2.78,32,"base"),
+      B(2.42,0.58,8, 2.78,1.45,32,"base"), B(0.18,0.18,32, 1.80,1.80,38,"iron"), B(2.45,2.45,8, 2.75,2.75,28,"wood")
+    ]
+  },
+  MARKET: {
+    code: "MARKET", tr: "Pazar Yeri", cat: "INFRA", w: 3, h: 3, tall: false, maxHp: 280, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 5, costGold: 0, workers: 0,
+    palette: { base: [192, 168, 124], wood: [122, 80, 44], red: [186, 54, 42], cream: [236, 222, 188], crate: [152, 106, 56] },
+    boxes: [
+      B(0.1,0.1,0, 2.9,2.9,4,"base"), B(0.3,0.3,4, 0.5,0.5,24,"wood"), B(2.5,0.3,4, 2.7,0.5,24,"wood"),
+      B(0.3,2.5,4, 0.5,2.7,22,"wood"), B(2.5,2.5,4, 2.7,2.7,22,"wood"), B(0.25,0.25,22, 1.5,2.75,27,"red"),
+      B(1.5,0.25,22, 2.75,2.75,27,"cream"), B(0.6,1.2,4, 2.3,1.9,12,"crate")
+    ]
+  },
+  WATER_POT: {
+    code: "WATER_POT", tr: "Su Kuyusu (İtfaiye)", cat: "INFRA", w: 2, h: 2, tall: false, maxHp: 350, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 30, workers: 1, jobRole: "FIREFIGHTER",
+    palette: { stone: [164, 154, 136], water: [54, 134, 178], wood: [118, 78, 42] },
+    boxes: [
+      B(0.2,0.2,0, 1.8,1.8,4,"stone"), B(0.4,0.4,4, 1.6,1.6,13,"stone"), B(0.55,0.55,10, 1.45,1.45,14,"water"),
+      B(0.45,0.9,13, 0.6,1.1,25,"wood"), B(1.4,0.9,13, 1.55,1.1,25,"wood"), B(0.42,0.88,24, 1.58,1.12,27,"wood")
+    ]
+  },
+  APOTHECARY: {
+    code: "APOTHECARY", tr: "Eczacı (Veba Şifası)", cat: "INFRA", w: 2, h: 2, tall: true, maxHp: 280, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 6, costGold: 150, workers: 1, jobRole: "HEALER",
+    palette: { base: [212, 204, 184], herb: [64, 146, 86], roof: [82, 114, 138], wood: [112, 74, 38] },
+    boxes: [
+      B(0.15,0.15,0, 1.85,1.85,20,"base"), B(0.12,0.12,20, 1.88,1.88,26,"roof"),
+      B(1.3,1.6,4, 1.8,1.92,12,"herb"), B(0.75,1.78,0, 1.15,1.9,12,"wood")
+    ]
+  },
+  STABLES: {
+    code: "STABLES", tr: "Ahır (4 At)", cat: "INFRA", w: 3, h: 3, tall: true, maxHp: 300, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 20, costGold: 400, workers: 0,
+    palette: { wood: [134, 88, 46], dark: [94, 58, 30], straw: [216, 182, 92], base: [176, 152, 112] },
+    boxes: [
+      B(0.1,0.1,0, 2.9,2.9,4,"base"), B(0.2,0.2,4, 2.8,1.35,24,"wood"), B(0.15,0.15,24, 2.85,1.45,31,"straw"),
+      B(0.2,2.65,4, 2.8,2.8,11,"dark"), B(0.2,1.35,4, 0.35,2.8,11,"dark"), B(2.65,1.35,4, 2.8,2.8,11,"dark")
+    ]
+  },
+
+  // --- HAMMADDE ---
+  WOODCUTTER_HUT: {
+    code: "WOODCUTTER_HUT", tr: "Oduncu Kulübesi", cat: "RAW", w: 2, h: 2, tall: false, maxHp: 200, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 3, costGold: 0, workers: 1, jobRole: "WOODCUTTER",
+    palette: { wood: [138, 92, 48], roof: [106, 68, 34], log: [188, 146, 86], stone: [148, 140, 126] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,3,"stone"), B(0.22,0.22,3, 1.25,1.25,18,"wood"), B(0.18,0.18,18, 1.32,1.32,23,"roof"), B(1.35,0.45,3, 1.78,1.55,10,"log")]
+  },
+  STONE_QUARRY: {
+    code: "STONE_QUARRY", tr: "Taş Ocağı", cat: "RAW", w: 3, h: 3, tall: true, maxHp: 350, flammable: false,
+    reqBiome: BIOME.ROCK_BOULDERS, costWood: 20, costGold: 0, workers: 3, jobRole: "QUARRYMAN",
+    palette: { stone: [164, 154, 136], dark: [118, 110, 96], wood: [128, 84, 44], rope: [212, 188, 132] },
+    boxes: [
+      B(0.1,0.1,0, 2.9,2.9,5,"dark"), B(0.2,0.2,5, 1.7,1.5,22,"stone"), B(1.85,0.35,5, 2.1,0.6,36,"wood"),
+      B(2.45,0.35,5, 2.7,0.6,36,"wood"), B(1.8,0.3,34, 2.75,1.4,38,"wood"), B(2.2,1.2,16, 2.35,1.35,34,"rope")
+    ]
+  },
+  OX_TETHER: {
+    code: "OX_TETHER", tr: "Öküz Bağlama", cat: "RAW", w: 2, h: 2, tall: false, maxHp: 180, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 5, costGold: 0, workers: 1, jobRole: "OX_HANDLER",
+    palette: { base: [176, 152, 112], wood: [122, 78, 40], trough: [148, 102, 54] },
+    boxes: [B(0.2,0.2,0, 1.8,1.8,3,"base"), B(0.85,0.85,3, 1.15,1.15,18,"wood"), B(0.3,1.3,3, 1.2,1.65,8,"trough")]
+  },
+  IRON_MINE: {
+    code: "IRON_MINE", tr: "Demir Madeni", cat: "RAW", w: 3, h: 3, tall: true, maxHp: 320, flammable: true,
+    reqBiome: BIOME.IRON_ORE, costWood: 20, costGold: 0, workers: 2, jobRole: "MINER",
+    palette: { ore: [146, 78, 48], dark: [52, 36, 28], wood: [122, 80, 42], iron: [106, 112, 122] },
+    boxes: [B(0.15,0.15,0, 2.85,2.85,5,"ore"), B(0.3,0.3,5, 1.8,1.7,22,"ore"), B(0.7,1.6,5, 1.4,1.85,16,"dark"), B(0.6,1.55,16, 1.5,1.9,19,"wood"), B(2.0,0.4,5, 2.65,1.15,26,"iron")]
+  },
+  PITCH_RIG: {
+    code: "PITCH_RIG", tr: "Zift Kuyusu", cat: "RAW", w: 3, h: 3, tall: false, maxHp: 240, flammable: true, fireHazard: true,
+    reqBiome: BIOME.MARSH_PITCH, costWood: 20, costGold: 0, workers: 1, jobRole: "PITCH_WORKER",
+    palette: { wood: [128, 86, 46], pitch: [36, 38, 34], vat: [92, 88, 82] },
+    boxes: [B(0.15,0.15,0, 2.85,2.85,5,"wood"), B(0.85,0.85,5, 2.15,2.15,10,"pitch"), B(0.35,0.35,5, 0.6,0.6,24,"wood"), B(2.4,0.35,5, 2.65,0.6,24,"wood"), B(0.35,0.35,22, 2.65,0.65,25,"wood"), B(2.05,2.05,5, 2.65,2.65,14,"vat")]
+  },
+
+  // --- TARIM & GIDA ---
+  HUNTER_POST: {
+    code: "HUNTER_POST", tr: "Avcı Kulübesi", cat: "FOOD", w: 2, h: 2, tall: false, maxHp: 200, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 5, costGold: 0, workers: 1, jobRole: "HUNTER",
+    palette: { wood: [132, 88, 48], hide: [186, 152, 108], meat: [168, 56, 48] },
+    boxes: [B(0.2,0.2,0, 1.8,1.8,3,"wood"), B(0.25,0.25,3, 1.25,1.2,17,"wood"), B(0.2,0.2,17, 1.3,1.25,21,"hide"), B(1.35,0.4,3, 1.75,1.5,15,"meat")]
+  },
+  APPLE_ORCHARD: {
+    code: "APPLE_ORCHARD", tr: "Elma Bahçesi", cat: "FOOD", w: 4, h: 4, tall: false, maxHp: 220, flammable: true,
+    reqBiome: BIOME.OASIS_GRASS, costWood: 5, costGold: 0, workers: 1, jobRole: "FARMER",
+    palette: { grass: [98, 146, 56], hut: [142, 96, 52], roof: [198, 166, 86] },
+    boxes: [B(0.08,0.08,0, 3.92,3.92,2,"grass"), B(0.2,0.2,2, 1.15,1.15,16,"hut"), B(0.15,0.15,16, 1.2,1.2,20,"roof")]
+  },
+  DAIRY_FARM: {
+    code: "DAIRY_FARM", tr: "Mandıra & İnekler", cat: "FOOD", w: 4, h: 4, tall: false, maxHp: 240, flammable: true,
+    reqBiome: BIOME.OASIS_GRASS, costWood: 10, costGold: 0, workers: 1, jobRole: "DAIRYMAN",
+    palette: { grass: [104, 150, 58], barn: [148, 98, 52], roof: [206, 172, 88], fence: [118, 80, 42] },
+    boxes: [B(0.08,0.08,0, 3.92,3.92,2,"grass"), B(0.2,0.2,2, 1.5,1.3,18,"barn"), B(0.15,0.15,18, 1.55,1.35,23,"roof"), B(0.15,3.72,2, 3.85,3.86,8,"fence"), B(3.72,0.15,2, 3.86,3.85,8,"fence")]
+  },
+  WHEAT_FARM: {
+    code: "WHEAT_FARM", tr: "Buğday Tarlası", cat: "FOOD", w: 4, h: 4, tall: false, maxHp: 220, flammable: true,
+    reqBiome: BIOME.OASIS_GRASS, costWood: 15, costGold: 0, workers: 1, jobRole: "FARMER",
+    palette: { soil: [122, 94, 56], hut: [148, 102, 56], roof: [214, 178, 88] },
+    boxes: [B(0.08,0.08,0, 3.92,3.92,2,"soil"), B(0.2,0.2,2, 1.2,1.2,16,"hut"), B(0.15,0.15,16, 1.25,1.25,21,"roof")]
+  },
+  MILL: {
+    code: "MILL", tr: "Yel Değirmeni", cat: "FOOD", w: 3, h: 3, tall: true, maxHp: 300, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 20, costGold: 0, workers: 3, jobRole: "MILLER",
+    palette: { stone: [204, 190, 158], cap: [102, 68, 36] },
+    boxes: [B(0.35,0.35,0, 2.65,2.65,10,"stone"), B(0.65,0.65,10, 2.35,2.35,34,"stone"), B(0.8,0.8,34, 2.2,2.2,52,"stone"), B(0.72,0.72,52, 2.28,2.28,60,"cap")]
+  },
+  BAKERY: {
+    code: "BAKERY", tr: "Fırın", cat: "FOOD", w: 2, h: 2, tall: true, maxHp: 240, flammable: true, fireHazard: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 10, costGold: 0, workers: 1, jobRole: "BAKER",
+    palette: { base: [196, 174, 136], brick: [164, 82, 54], roof: [138, 92, 48], dark: [54, 38, 28] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,20,"base"), B(0.12,0.12,20, 1.88,1.88,25,"roof"), B(0.3,0.3,25, 0.8,0.8,38,"brick"), B(1.1,1.75,3, 1.55,1.9,13,"dark")]
+  },
+
+  // --- SİLAH & ZIRH ---
+  FLETCHER: {
+    code: "FLETCHER", tr: "Okçu Atölyesi", cat: "WEAP", w: 2, h: 2, tall: false, maxHp: 240, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 10, costGold: 100, workers: 1, jobRole: "ARTISAN",
+    recipes: [{ out: "BOW", tr: "Yay (2 Odun)", inGood: "WOOD", inAmt: 2, outAmt: 1 }, { out: "CROSSBOW", tr: "Arbalet (3 Odun)", inGood: "WOOD", inAmt: 3, outAmt: 1 }],
+    palette: { base: [188, 164, 124], wood: [142, 96, 50], target: [186, 56, 44] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,18,"base"), B(0.12,0.12,18, 1.4,1.88,23,"wood"), B(1.45,1.35,4, 1.8,1.75,15,"target")]
+  },
+  POLETURNER: {
+    code: "POLETURNER", tr: "Mızrak Atölyesi", cat: "WEAP", w: 2, h: 2, tall: false, maxHp: 240, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 10, costGold: 100, workers: 1, jobRole: "ARTISAN",
+    recipes: [{ out: "SPEAR", tr: "Mızrak (1 Odun)", inGood: "WOOD", inAmt: 1, outAmt: 1 }, { out: "PIKE", tr: "Kargı (2 Odun)", inGood: "WOOD", inAmt: 2, outAmt: 1 }],
+    palette: { base: [182, 158, 118], wood: [128, 84, 42], pole: [204, 166, 102] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,17,"base"), B(0.12,0.12,17, 1.88,1.3,22,"wood"), B(1.55,1.45,4, 1.75,1.75,29,"pole")]
+  },
+  BLACKSMITH: {
+    code: "BLACKSMITH", tr: "Demirci Ocağı", cat: "WEAP", w: 2, h: 2, tall: true, maxHp: 300, flammable: true, fireHazard: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 20, costGold: 200, workers: 1, jobRole: "SMITH",
+    recipes: [{ out: "SWORD", tr: "Kılıç (1 Demir)", inGood: "IRON", inAmt: 1, outAmt: 1 }, { out: "MACE", tr: "Gürz (1 Demir)", inGood: "IRON", inAmt: 1, outAmt: 1 }],
+    palette: { stone: [148, 140, 128], forge: [176, 74, 42], anvil: [82, 88, 96] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,19,"stone"), B(0.25,0.25,19, 0.85,0.85,35,"forge"), B(1.25,1.25,19, 1.65,1.65,24,"anvil")]
+  },
+  TANNER: {
+    code: "TANNER", tr: "Tabakhane", cat: "WEAP", w: 2, h: 2, tall: false, maxHp: 240, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 10, costGold: 100, workers: 1, jobRole: "TANNER",
+    palette: { base: [176, 148, 108], wood: [118, 76, 38], hide: [152, 94, 48], vat: [98, 114, 118] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,16,"base"), B(0.2,0.2,16, 1.2,1.2,21,"wood"), B(1.28,0.3,16, 1.78,1.1,24,"hide"), B(0.35,1.3,16, 1.05,1.78,20,"vat")]
+  },
+  ARMOURER: {
+    code: "ARMOURER", tr: "Zırhçı Ocağı", cat: "WEAP", w: 2, h: 2, tall: true, maxHp: 300, flammable: true, fireHazard: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 20, costGold: 200, workers: 1, jobRole: "SMITH",
+    recipes: [{ out: "METAL_ARMOR", tr: "Çelik Zırh (1 Demir)", inGood: "IRON", inAmt: 1, outAmt: 1 }],
+    palette: { stone: [156, 150, 140], steel: [132, 142, 156], forge: [162, 68, 38] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,21,"stone"), B(0.12,0.12,21, 1.88,1.35,26,"steel"), B(1.25,0.25,26, 1.75,0.75,37,"forge")]
+  },
+
+  // --- KONUT, BİRA & DİN (CHAPEL, CHURCH, CATHEDRAL) ---
+  HOVEL: {
+    code: "HOVEL", tr: "Ev (+8 Konut)", cat: "CIVIC", w: 2, h: 2, tall: false, maxHp: 180, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 6, costGold: 0, workers: 0, housing: 8,
+    palette: { adobe: [212, 188, 146], wood: [126, 84, 44], straw: [204, 172, 92] },
+    boxes: [B(0.18,0.18,0, 1.82,1.82,17,"adobe"), B(0.14,0.14,17, 1.86,1.86,21,"straw"), B(0.8,1.76,0, 1.2,1.88,11,"wood")]
+  },
+  HOPS_FARM: {
+    code: "HOPS_FARM", tr: "Şerbetçiotu Çiftliği", cat: "CIVIC", w: 4, h: 4, tall: false, maxHp: 220, flammable: true,
+    reqBiome: BIOME.OASIS_GRASS, costWood: 15, costGold: 0, workers: 1, jobRole: "FARMER",
+    palette: { grass: [94, 144, 52], hut: [138, 92, 48], roof: [196, 164, 82] },
+    boxes: [B(0.08,0.08,0, 3.92,3.92,2,"grass"), B(0.2,0.2,2, 1.15,1.15,16,"hut"), B(0.15,0.15,16, 1.2,1.2,20,"roof")]
+  },
+  BREWERY: {
+    code: "BREWERY", tr: "Birahane", cat: "CIVIC", w: 3, h: 3, tall: true, maxHp: 260, flammable: true, fireHazard: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 10, costGold: 0, workers: 1, jobRole: "BREWER",
+    palette: { base: [188, 166, 128], wood: [128, 82, 42], copper: [188, 116, 58] },
+    boxes: [B(0.15,0.15,0, 2.85,2.85,21,"base"), B(0.12,0.12,21, 1.95,2.88,27,"wood"), B(2.05,0.45,21, 2.68,1.25,33,"copper")]
+  },
+  INN: {
+    code: "INN", tr: "Han (Bira Servisi)", cat: "CIVIC", w: 3, h: 3, tall: true, maxHp: 300, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 20, costGold: 100, workers: 1, jobRole: "INNKEEPER",
+    palette: { base: [206, 184, 144], timber: [108, 68, 36], roof: [158, 74, 46], sign: [224, 178, 68] },
+    boxes: [B(0.15,0.15,0, 2.85,2.85,22,"base"), B(0.12,0.12,22, 2.88,2.88,30,"timber"), B(0.3,0.3,30, 2.7,2.7,38,"roof"), B(2.75,1.35,16, 2.98,1.65,22,"sign")]
+  },
+  CHAPEL: {
+    code: "CHAPEL", tr: "Şapel (Rahip)", cat: "CIVIC", w: 3, h: 3, tall: true, maxHp: 450, flammable: false, prestigeBonus: 0,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 250, workers: 1, jobRole: "PRIEST",
+    palette: { stone: [212, 198, 168], roof: [142, 76, 52], gold: [236, 194, 66] },
+    boxes: [B(0.25,0.35,0, 2.75,2.65,24,"stone"), B(0.2,0.3,24, 2.8,2.7,30,"roof"), B(0.35,0.9,30, 1.15,2.1,44,"stone"), B(0.68,1.42,44, 0.84,1.58,52,"gold")]
+  },
+  CHURCH: {
+    code: "CHURCH", tr: "Kilise (+1 Prestij)", cat: "CIVIC", w: 4, h: 4, tall: true, maxHp: 700, flammable: false, prestigeBonus: 1,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 500, workers: 1, jobRole: "PRIEST",
+    palette: { stone: [216, 202, 172], roof: [122, 68, 48], gold: [240, 198, 68], glass: [68, 128, 188] },
+    boxes: [
+      B(0.3,0.7,0, 3.7,3.3,28,"stone"), B(1.2,0.2,0, 2.6,3.8,26,"stone"), B(0.25,0.65,28, 3.75,3.35,35,"roof"),
+      B(0.35,1.3,35, 1.45,2.7,58,"stone"), B(0.82,1.92,58, 0.98,2.08,68,"gold"), B(3.62,1.6,10, 3.76,2.4,22,"glass")
+    ]
+  },
+  CATHEDRAL: {
+    code: "CATHEDRAL", tr: "Katedral (+2 Prestij)", cat: "CIVIC", w: 5, h: 5, tall: true, maxHp: 1200, flammable: false, prestigeBonus: 2,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 1000, workers: 1, jobRole: "PRIEST",
+    palette: { stone: [224, 210, 180], trim: [184, 168, 138], roof: [96, 62, 48], gold: [244, 202, 72] },
+    boxes: [
+      B(0.3,1.0,0, 4.7,4.0,34,"stone"), B(1.6,0.3,0, 3.4,4.7,32,"stone"), B(0.25,0.95,34, 4.75,4.05,42,"roof"),
+      B(0.35,1.05,42, 1.35,1.95,68,"trim"), B(0.35,3.05,42, 1.35,3.95,68,"trim"), B(1.9,1.9,42, 3.1,3.1,76,"stone"),
+      B(2.4,2.4,76, 2.6,2.6,88,"gold")
+    ]
+  },
+
+  // --- İYİ ŞEYLER (+Korku Faktörü: +Popülerlik, +Asker Hasarı, İşçi Dinlenmesi) ---
+  GARDEN: {
+    code: "GARDEN", tr: "Çiçek Bahçesi (+İyi)", cat: "GOOD", w: 2, h: 2, tall: false, passable: true, fearType: "GOOD", maxHp: 160, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 30, workers: 0,
+    palette: { stone: [192, 182, 162], grass: [84, 158, 56], flowerR: [218, 58, 68], flowerY: [242, 206, 64] },
+    boxes: [
+      B(0.08,0.08,0, 1.92,1.92,3,"stone"), B(0.2,0.2,3, 0.9,0.9,6,"grass"), B(1.1,0.2,3, 1.8,0.9,6,"grass"),
+      B(0.2,1.1,3, 0.9,1.8,6,"grass"), B(1.1,1.1,3, 1.8,1.8,6,"grass"),
+      B(0.4,0.4,6, 0.7,0.7,9,"flowerR"), B(1.3,1.3,6, 1.6,1.6,9,"flowerY"), B(1.3,0.4,6, 1.6,0.7,9,"flowerR")
+    ]
+  },
+  MAYPOLE: {
+    code: "MAYPOLE", tr: "Bahar Direği (+İyi)", cat: "GOOD", w: 1, h: 1, tall: false, fearType: "GOOD", maxHp: 120, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 40, workers: 0,
+    palette: { base: [182, 168, 142], wood: [134, 88, 46], rib1: [216, 58, 54], rib2: [62, 138, 214] },
+    boxes: [B(0.2,0.2,0, 0.8,0.8,3,"base"), B(0.44,0.44,3, 0.56,0.56,28,"wood"), B(0.28,0.28,24, 0.72,0.5,27,"rib1"), B(0.28,0.5,24, 0.72,0.72,27,"rib2")]
+  },
+  STATUE: {
+    code: "STATUE", tr: "Şövalye Heykeli (+İyi)", cat: "GOOD", w: 1, h: 1, tall: false, fearType: "GOOD", maxHp: 260, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 50, workers: 0,
+    palette: { stone: [186, 182, 172], gold: [228, 188, 72] },
+    boxes: [B(0.18,0.18,0, 0.82,0.82,10,"stone"), B(0.34,0.34,10, 0.66,0.66,25,"gold"), B(0.4,0.4,25, 0.6,0.6,30,"gold")]
+  },
+  DANCING_BEAR: {
+    code: "DANCING_BEAR", tr: "Dans Eden Ayı (+İyi)", cat: "GOOD", w: 2, h: 2, tall: false, fearType: "GOOD", maxHp: 180, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 60, workers: 0,
+    palette: { stage: [158, 112, 64], post: [112, 72, 36], bear: [88, 54, 32] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,6,"stage"), B(0.25,0.25,6, 0.4,0.4,18,"post"), B(0.82,0.82,6, 1.24,1.24,19,"bear"), B(0.9,0.9,19, 1.16,1.16,23,"bear")]
+  },
+
+  // --- KÖTÜ ŞEYLER (-Korku Faktörü: -Popülerlik, -Asker Hasarı, +%30..%150 Ekstra İşçi Üretimi & Hız) ---
+  GALLOWS: {
+    code: "GALLOWS", tr: "Darağacı (-Kötü)", cat: "BAD", w: 1, h: 1, tall: false, fearType: "BAD", maxHp: 150, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 40, workers: 0,
+    palette: { wood: [96, 62, 34], rope: [204, 182, 132] },
+    boxes: [B(0.12,0.12,0, 0.88,0.88,6,"wood"), B(0.2,0.2,6, 0.34,0.34,27,"wood"), B(0.2,0.2,25, 0.78,0.36,28,"wood"), B(0.66,0.24,16, 0.74,0.32,25,"rope")]
+  },
+  CESSPIT: {
+    code: "CESSPIT", tr: "Lağım Çukuru (-Kötü)", cat: "BAD", w: 2, h: 2, tall: false, fearType: "BAD", maxHp: 200, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 40, workers: 0,
+    palette: { stone: [108, 102, 92], slime: [76, 108, 38], pole: [92, 60, 34] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,5,"stone"), B(0.32,0.32,4, 1.68,1.68,6,"slime"), B(0.9,0.9,6, 1.1,1.1,20,"pole")]
+  },
+  DUNGEON: {
+    code: "DUNGEON", tr: "Zindan (-Kötü)", cat: "BAD", w: 2, h: 2, tall: false, fearType: "BAD", maxHp: 400, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 60, workers: 0,
+    palette: { stone: [96, 94, 92], iron: [42, 46, 52], torch: [224, 108, 32] },
+    boxes: [B(0.15,0.15,0, 1.85,1.85,18,"stone"), B(0.55,0.55,18, 1.45,1.45,20,"iron"), B(0.25,1.75,10, 0.4,1.9,15,"torch")]
+  },
+  STRETCHING_RACK: {
+    code: "STRETCHING_RACK", tr: "İşkence Tezgahı (-Kötü)", cat: "BAD", w: 1, h: 1, tall: false, fearType: "BAD", maxHp: 140, flammable: true,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 50, workers: 0,
+    palette: { wood: [88, 54, 30], iron: [68, 72, 78] },
+    boxes: [B(0.15,0.22,0, 0.85,0.78,9,"wood"), B(0.15,0.22,9, 0.28,0.78,13,"iron"), B(0.72,0.22,9, 0.85,0.78,13,"iron")]
+  },
+  GIBBET: {
+    code: "GIBBET", tr: "Demir Kafes (-Kötü)", cat: "BAD", w: 1, h: 1, tall: false, fearType: "BAD", maxHp: 160, flammable: false,
+    reqBiome: BIOME.DESERT_SAND, costWood: 0, costGold: 40, workers: 0,
+    palette: { wood: [94, 60, 32], cage: [54, 58, 64] },
+    boxes: [B(0.2,0.2,0, 0.34,0.34,27,"wood"), B(0.2,0.2,25, 0.76,0.34,28,"wood"), B(0.56,0.18,12, 0.82,0.44,22,"cage")]
+  }
+});
+
+const WORKER_ROLES = Object.freeze({
+  PEASANT:      { tunic: [200, 180, 138], tool: null },
+  WOODCUTTER:   { tunic: [118, 78, 44],   tool: "AXE" },
+  QUARRYMAN:    { tunic: [166, 158, 144], tool: "PICK" },
+  OX_HANDLER:   { tunic: [148, 112, 66],  tool: "WHIP" },
+  MINER:        { tunic: [128, 66, 46],   tool: "PICK" },
+  PITCH_WORKER: { tunic: [64, 64, 58],    tool: "BUCKET" },
+  HUNTER:       { tunic: [78, 118, 52],   tool: "BOW" },
+  FARMER:       { tunic: [146, 156, 72],  tool: "SCYTHE" },
+  DAIRYMAN:     { tunic: [216, 206, 178], tool: "BUCKET" },
+  MILLER:       { tunic: [232, 226, 212], tool: null },
+  BAKER:        { tunic: [226, 198, 162], tool: "PEEL" },
+  ARTISAN:      { tunic: [152, 98, 52],   tool: "HAMMER" },
+  SMITH:        { tunic: [82, 76, 74],    tool: "HAMMER" },
+  TANNER:       { tunic: [138, 82, 38],   tool: "KNIFE" },
+  BREWER:       { tunic: [116, 136, 66],  tool: "MUG" },
+  INNKEEPER:    { tunic: [172, 66, 52],   tool: "MUG" },
+  PRIEST:       { tunic: [238, 232, 214], tool: "CROSS" },
+  FIREFIGHTER:  { tunic: [58, 116, 168],  tool: "WATER_BUCKET" },
+  HEALER:       { tunic: [68, 148, 96],   tool: "CENSER" }
+});
+
+const LAYER_RANK = Object.freeze({
+  BUILDING_BASE: 1,
+  CROP_OR_ANIMAL_PEN: 2,
+  GOODS_PILE: 2,
+  BUILDING_MAIN: 3,
+  TREE: 4,
+  UNIT: 5,
+  ROOF_PROP: 6
+});
+
+
+// === [S02: CORE & PRNG & SPATIAL] ===
+function createBuffer(w, h) {
+  const cw = Math.max(1, w | 0);
+  const ch = Math.max(1, h | 0);
+  // HTML Canvas drawImage ile doğrudan hızlı çizim uyumluluğu; OffscreenCanvas desteklenmeyen ortamlarda da güvenlidir
+  let c = null;
+  if (typeof document !== "undefined" && document.createElement) {
+    c = document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+  } else if (typeof OffscreenCanvas !== "undefined") {
+    c = new OffscreenCanvas(cw, ch);
+  }
+  const ctx = c.getContext("2d", { willReadFrequently: false });
+  ctx.imageSmoothingEnabled = false;
+  return { canvas: c, ctx };
+}
+
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(t) { return t * t * (3 - 2 * t); }
+
+class PRNG {
+  constructor(seed = 1187) {
+    this.seed = (seed >>> 0) || 1187;
+    this.state = this.seed;
+  }
+  next() {
+    let t = (this.state += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  range(min, max) { return min + (max - min) * this.next(); }
+  int(min, maxInclusive) { return Math.floor(this.range(min, maxInclusive + 0.999999)); }
+}
+
+class DeterministicNoise2D {
+  constructor(seed) {
+    const prng = new PRNG((seed >>> 0) ^ 0x9E3779B9);
+    this.perm = new Uint8Array(512);
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = prng.int(0, i);
+      const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) this.perm[i] = p[i & 255];
+  }
+  hash2(ix, iy) { return this.perm[(ix & 255) + this.perm[iy & 255]] / 255.0; }
+  noise(x, y) {
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = smoothstep(x - x0), fy = smoothstep(y - y0);
+    const nx0 = lerp(this.hash2(x0, y0), this.hash2(x0 + 1, y0), fx);
+    const nx1 = lerp(this.hash2(x0, y0 + 1), this.hash2(x0 + 1, y0 + 1), fx);
+    return lerp(nx0, nx1, fy) * 2.0 - 1.0;
+  }
+  fbm(x, y, octaves = 4, lacunarity = 2.0, gain = 0.5) {
+    let sum = 0, amp = 0.5, freq = 1.0, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+      sum += amp * this.noise(x * freq, y * freq);
+      norm += amp; amp *= gain; freq *= lacunarity;
+    }
+    return sum / (norm || 1);
+  }
+}
+
+function tileToRotated(gx, gy, rot, N = CFG.MAP_SIZE) {
+  switch (rot & 3) {
+    case 0: return { u: gx, v: gy };
+    case 1: return { u: gy, v: N - 1 - gx };
+    case 2: return { u: N - 1 - gx, v: N - 1 - gy };
+    case 3: return { u: N - 1 - gy, v: gx };
+  }
+}
+
+function rotatedToTile(u, v, rot, N = CFG.MAP_SIZE) {
+  switch (rot & 3) {
+    case 0: return { gx: u, gy: v };
+    case 1: return { gx: N - 1 - v, gy: u };
+    case 2: return { gx: N - 1 - u, gy: N - 1 - v };
+    case 3: return { gx: v, gy: N - 1 - u };
+  }
+}
+
+function worldPosToRotatedUV(wx, wy, rot, N = CFG.MAP_SIZE) {
+  switch (rot & 3) {
+    case 0: return { u: wx, v: wy };
+    case 1: return { u: wy, v: N - wx };
+    case 2: return { u: N - wx, v: N - wy };
+    case 3: return { u: N - wy, v: wx };
+  }
+}
+
+
+// === [S03: ASSET BAKERY] ===
+class AssetBakery {
+  constructor() {
+    this.tiles = new Map();
+    this.waterFrames = [];
+    this.fordFrames = [];
+    this.trees = [];
+    this.treeStump = null;
+    this.buildings = {};
+    this.goods = {};
+    this.crops = {};
+    this.animals = {};
+    this.units = {};
+    this.banners = {};
+  }
+
+  static quantizeRGB565Dither(r, g, b, x, y, ditherStrength = 9.0) {
+    const bayerVal = (BAYER_4X4[(x & 3) + ((y & 3) << 2)] / 16.0 - 0.5) * ditherStrength;
+    return [
+      clamp(Math.round(r + bayerVal), 0, 255) & 0xF8,
+      clamp(Math.round(g + bayerVal * 0.75), 0, 255) & 0xFC,
+      clamp(Math.round(b + bayerVal), 0, 255) & 0xF8
+    ];
+  }
+
+  static shadeByNormal(rgb, nx, ny, nz, ambient = 0.52, diffuseScale = 0.62) {
+    const len = Math.hypot(nx, ny, nz) || 1;
+    const dot = Math.max(0, (nx / len) * SUN_DIR.x + (ny / len) * SUN_DIR.y + (nz / len) * SUN_DIR.z);
+    const light = ambient + dot * diffuseScale;
+    return [clamp(rgb[0] * light, 0, 255), clamp(rgb[1] * light, 0, 255), clamp(rgb[2] * light, 0, 255)];
+  }
+
+  static postProcessRetro(canvas, ditherStrength = 8.5) {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = (y * w + x) * 4;
+        if (d[idx + 3] < 20) { d[idx + 3] = 0; continue; }
+        const [qr, qg, qb] = AssetBakery.quantizeRGB565Dither(d[idx], d[idx + 1], d[idx + 2], x, y, ditherStrength);
+        d[idx] = qr; d[idx + 1] = qg; d[idx + 2] = qb;
+        if (d[idx + 3] > 210) d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  bakeAll() {
+    this.bakeTerrainTiles();
+    this.bakeWaterAnimations();
+    this.bakeDatePalmsAndStump();
+    this.bakeAllGoodsPiles();
+    this.bakeCropAndOrchardStages();
+    this.bakeAnimals();
+    this.bakeAllBuildings();
+    this.bakeUnitsAndBanners();
+  }
+
+  bakeSingleTerrainTile(biomeId, variant, elev, phaseOffset = 0) {
+    const info = BIOME_DB[biomeId];
+    const skirtH = elev * CFG.ELEV_PX + 10;
+    const w = CFG.TILE_W, topPad = 14, h = CFG.TILE_H + skirtH + topPad;
+    const { canvas, ctx } = createBuffer(w, h);
+    const img = ctx.createImageData(w, h);
+    const data = img.data;
+
+    const prng = new PRNG((biomeId + 1) * 9187 + variant * 131 + elev * 17);
+    const ox = prng.range(0, 50), oy = prng.range(0, 50);
+    const cx = 32, cy = topPad + 16;
+
+    const putPx = (px, py, r, g, b) => {
+      if (px < 0 || px >= w || py < 0 || py >= h) return;
+      const [qr, qg, qb] = AssetBakery.quantizeRGB565Dither(r, g, b, px, py, 9.5);
+      const i = (py * w + px) * 4;
+      data[i] = qr; data[i + 1] = qg; data[i + 2] = qb; data[i + 3] = 255;
+    };
+
+    const leftLit = AssetBakery.shadeByNormal(info.cliffCol, -0.7, 0.7, 0.15);
+    const rightLit = AssetBakery.shadeByNormal(info.cliffCol, 0.7, 0.7, 0.10);
+    for (let px = 0; px < 32; px++) {
+      const yTop = topPad + 16 + (px >> 1);
+      for (let dy = 0; dy < skirtH; dy++) {
+        const s = Math.sin((dy + px * 0.25) * 0.55) * 10 + (prng.next() - 0.5) * 10;
+        putPx(px, yTop + dy, leftLit[0] + s, leftLit[1] + s, leftLit[2] + s);
+      }
+    }
+    for (let px = 32; px < 64; px++) {
+      const yTop = topPad + 31 - ((px - 32) >> 1);
+      for (let dy = 0; dy < skirtH; dy++) {
+        const s = Math.sin((dy + (63 - px) * 0.25) * 0.55) * 9 + (prng.next() - 0.5) * 9;
+        putPx(px, yTop + dy, rightLit[0] + s, rightLit[1] + s, rightLit[2] + s);
+      }
+    }
+
+    const topBase = AssetBakery.shadeByNormal(info.topCol, -0.08 * elev, -0.05 * elev, 1.0);
+    for (let py = topPad; py < topPad + 32; py++) {
+      for (let px = 0; px < 64; px++) {
+        const dx = Math.abs(px - 31.5), dy = Math.abs(py - (topPad + 15.5));
+        if (dx / 32.0 + dy / 16.0 <= 1.0) {
+          let r = topBase[0], g = topBase[1], b = topBase[2];
+          if (biomeId === BIOME.DESERT_SAND) {
+            const rp = Math.sin((px * 0.28 + py * 0.55) + ox) * 9 + (prng.next() - 0.5) * 10;
+            r += rp; g += rp * 0.85; b += rp * 0.65;
+          } else if (biomeId === BIOME.OASIS_GRASS || biomeId === BIOME.DATE_PALM) {
+            const tuft = ((px * 7 + py * 13 + variant * 5) % 11 === 0) ? 14 : 0;
+            const ns = (prng.next() - 0.5) * 14;
+            r += ns - tuft * 0.3; g += ns + tuft; b += ns * 0.5;
+          } else if (biomeId === BIOME.ROCK_BOULDERS) {
+            const cr = ((px + py * 2 + variant * 3) % 9 === 0) ? -22 : 0;
+            const ns = (prng.next() - 0.5) * 18 + cr;
+            r += ns; g += ns; b += ns;
+          } else if (biomeId === BIOME.IRON_ORE) {
+            const vn = Math.sin(px * 0.45 - py * 0.6 + oy) > 0.38 ? 24 : -8;
+            const ns = (prng.next() - 0.5) * 14;
+            r += vn + ns; g += vn * 0.35 + ns * 0.7; b += ns * 0.5;
+          } else if (biomeId === BIOME.MARSH_PITCH) {
+            const sh = Math.sin((px * 0.35 + ox) * 0.9) * Math.cos((py * 0.6 + oy) * 0.9) > 0.35 ? 16 : -5;
+            r += sh * 0.6; g += sh * 0.85; b += sh * 0.7;
+          } else if (biomeId === BIOME.DEEP_WATER || biomeId === BIOME.SHALLOW_FORD) {
+            const wv = Math.sin(px * 0.32 + py * 0.5 + phaseOffset) * 14;
+            const cr = wv > 10.5 ? 28 : 0;
+            r += wv * 0.5 + cr; g += wv * 0.8 + cr; b += wv + cr;
+          }
+          if (dx / 32.0 + dy / 16.0 > 0.94) { r *= 0.94; g *= 0.94; b *= 0.94; }
+          putPx(px, py, r, g, b);
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    if (biomeId === BIOME.ROCK_BOULDERS || biomeId === BIOME.IRON_ORE) {
+      const count = biomeId === BIOME.ROCK_BOULDERS ? 3 : 2;
+      for (let k = 0; k < count; k++) {
+        const rx = cx + prng.range(-12, 12), ry = cy + prng.range(-5, 5);
+        const radX = prng.range(5, 9), radY = prng.range(4, 7);
+        const baseC = biomeId === BIOME.ROCK_BOULDERS ? "#a89e8a" : "#b05c30";
+        const darkC = biomeId === BIOME.ROCK_BOULDERS ? "#686052" : "#66301a";
+        ctx.fillStyle = darkC; ctx.beginPath(); ctx.ellipse(rx + 1, ry, radX, radY, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = baseC; ctx.beginPath(); ctx.ellipse(rx - 1, ry - 1.5, radX * 0.82, radY * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      AssetBakery.postProcessRetro(canvas, 8.0);
+    }
+
+    canvas._anchorX = 32;
+    canvas._anchorY = topPad + 16;
+    return canvas;
+  }
+
+  bakeTerrainTiles() {
+    for (let b = 0; b < BIOME_DB.length; b++)
+      for (let v = 0; v < 4; v++)
+        for (let e = 0; e <= CFG.MAX_ELEV; e++)
+          this.tiles.set(`${b}_${v}_${e}`, this.bakeSingleTerrainTile(b, v, e, 0));
+  }
+
+  bakeWaterAnimations() {
+    for (let f = 0; f < 4; f++) {
+      const phase = (f / 4) * Math.PI * 2;
+      this.waterFrames.push(this.bakeSingleTerrainTile(BIOME.DEEP_WATER, f, 0, phase));
+      this.fordFrames.push(this.bakeSingleTerrainTile(BIOME.SHALLOW_FORD, f, 0, phase));
+    }
+  }
+
+  bakeDatePalmsAndStump() {
+    for (let v = 0; v < 3; v++) {
+      const { canvas, ctx } = createBuffer(68, 88);
+      const prng = new PRNG(4401 + v * 77);
+      const baseX = 34, baseY = 76, lean = (v - 1) * 5;
+
+      ctx.fillStyle = "rgba(32, 26, 16, 0.35)";
+      ctx.beginPath(); ctx.ellipse(baseX + 7, baseY + 2, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      const topX = baseX + lean, topY = 26 + v * 2;
+      for (let s = 0; s <= 15; s++) {
+        const t = s / 15;
+        const sx = lerp(baseX, topX, t) + Math.sin(t * Math.PI) * (lean * 0.6);
+        const sy = lerp(baseY, topY, t);
+        const rad = lerp(4.2, 2.5, t);
+        ctx.fillStyle = (s % 2 === 0) ? "#7d5634" : "#614126";
+        ctx.fillRect(Math.round(sx - rad), Math.round(sy - 2), Math.round(rad * 2), 4);
+      }
+      ctx.fillStyle = "#c98324";
+      ctx.fillRect(topX - 4, topY + 1, 3, 4); ctx.fillRect(topX + 2, topY + 1, 3, 4);
+
+      for (let f = 0; f < 9; f++) {
+        const ang = (f / 9) * Math.PI * 2 + prng.range(-0.18, 0.18);
+        const len = prng.range(16, 23);
+        const isLit = Math.cos(ang + 2.2) > 0;
+        for (let j = 1; j <= 10; j++) {
+          const jt = j / 10;
+          const fx = topX + Math.cos(ang) * len * jt;
+          const fy = topY + Math.sin(ang) * (len * 0.55) * jt + jt * jt * 9 - jt * 3;
+          ctx.fillStyle = isLit ? (j % 2 ? "#7aa838" : "#638f2b") : (j % 2 ? "#4e7521" : "#3d5e18");
+          ctx.fillRect(Math.round(fx - 2), Math.round(fy - 1), 4, 3);
+        }
+      }
+      AssetBakery.postProcessRetro(canvas, 8.5);
+      canvas._anchorX = baseX; canvas._anchorY = baseY;
+      this.trees.push(canvas);
+    }
+
+    const { canvas: sc, ctx: sctx } = createBuffer(24, 22);
+    sctx.fillStyle = "rgba(24,18,10,0.35)"; sctx.beginPath(); sctx.ellipse(12, 16, 7, 3.5, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#6e4b2a"; sctx.fillRect(8, 9, 8, 7);
+    sctx.fillStyle = "#cfa468"; sctx.beginPath(); sctx.ellipse(12, 9, 4, 2, 0, 0, Math.PI * 2); sctx.fill();
+    AssetBakery.postProcessRetro(sc, 7.0);
+    sc._anchorX = 12; sc._anchorY = 16;
+    this.treeStump = sc;
+  }
+
+  bakeIsoPrism(boxes, palette, opts = {}) {
+    const sizeW = opts.w || 1, sizeH = opts.h || 1;
+    const rot = (opts.rot || 0) & 3;
+    const maxZClip = opts.maxZClip || 999;
+    const rw = (rot % 2 === 0) ? sizeW : sizeH;
+    const rh = (rot % 2 === 0) ? sizeH : sizeW;
+
+    const rBoxes = [];
+    let maxZ = 8;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b.z0 >= maxZClip) continue;
+      const z0 = b.z0, z1 = Math.min(b.z1, maxZClip);
+      if (z1 <= z0) continue;
+
+      let ux0, uy0, ux1, uy1;
+      if (rot === 0) { ux0 = b.x0; uy0 = b.y0; ux1 = b.x1; uy1 = b.y1; }
+      else if (rot === 1) { ux0 = b.y0; uy0 = sizeW - b.x1; ux1 = b.y1; uy1 = sizeW - b.x0; }
+      else if (rot === 2) { ux0 = sizeW - b.x1; uy0 = sizeH - b.y1; ux1 = sizeW - b.x0; uy1 = sizeH - b.y0; }
+      else { ux0 = sizeH - b.y1; uy0 = b.x0; ux1 = sizeH - b.y0; uy1 = b.x1; }
+
+      if (z1 > maxZ) maxZ = z1;
+      rBoxes.push({ x0: ux0, y0: uy0, z0, x1: ux1, y1: uy1, mat: b.mat });
+    }
+
+    rBoxes.sort((a, b) => ((a.x0 + a.x1) + (a.y0 + a.y1) + (a.z0 + a.z1) * 0.04) - ((b.x0 + b.x1) + (b.y0 + b.y1) + (b.z0 + b.z1) * 0.04));
+
+    const padTop = Math.ceil(maxZ) + 12;
+    const canvasW = (rw + rh) * CFG.HALF_W + 4;
+    const canvasH = (rw + rh) * CFG.HALF_H + padTop + 8;
+    const originX = rh * CFG.HALF_W + 2;
+    const originY = padTop;
+
+    const { canvas, ctx } = createBuffer(canvasW, canvasH);
+    const proj = (u, v, z) => ({ x: originX + (u - v) * CFG.HALF_W, y: originY + (u + v) * CFG.HALF_H - z });
+
+    const fillPoly = (pts, rgb, strokeRgb) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = `rgb(${rgb[0]|0},${rgb[1]|0},${rgb[2]|0})`;
+      ctx.fill();
+      if (strokeRgb) {
+        ctx.strokeStyle = `rgba(${strokeRgb[0]|0},${strokeRgb[1]|0},${strokeRgb[2]|0},0.45)`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    };
+
+    for (let i = 0; i < rBoxes.length; i++) {
+      const bx = rBoxes[i];
+      const baseCol = palette[bx.mat] || palette.base || [180, 160, 130];
+      const topCol = opts.isXrayCut ? [108, 94, 74] : AssetBakery.shadeByNormal(baseCol, 0, 0, 1);
+      const leftCol = AssetBakery.shadeByNormal(baseCol, -0.55, 0.75, 0.18);
+      const rightCol = AssetBakery.shadeByNormal(baseCol, 0.75, -0.45, 0.10);
+      const edgeCol = [baseCol[0] * 0.45, baseCol[1] * 0.45, baseCol[2] * 0.45];
+
+      fillPoly([proj(bx.x0, bx.y1, bx.z1), proj(bx.x1, bx.y1, bx.z1), proj(bx.x1, bx.y1, bx.z0), proj(bx.x0, bx.y1, bx.z0)], leftCol, edgeCol);
+      fillPoly([proj(bx.x1, bx.y0, bx.z1), proj(bx.x1, bx.y1, bx.z1), proj(bx.x1, bx.y1, bx.z0), proj(bx.x1, bx.y0, bx.z0)], rightCol, edgeCol);
+      fillPoly([proj(bx.x0, bx.y0, bx.z1), proj(bx.x1, bx.y0, bx.z1), proj(bx.x1, bx.y1, bx.z1), proj(bx.x0, bx.y1, bx.z1)], topCol, edgeCol);
+    }
+
+    AssetBakery.postProcessRetro(canvas, 8.5);
+    return { canvas, originX, originY, rw, rh };
+  }
+
+  sliceBakedPrism(baked) {
+    const { canvas, originX, originY, rw, rh } = baked;
+    const slices = [];
+    const colOwner = new Int16Array(canvas.width).fill(-1);
+    const cellList = [];
+
+    for (let lu = 0; lu < rw; lu++) {
+      for (let lv = 0; lv < rh; lv++) {
+        const tileCenterX = originX + (lu - lv) * CFG.HALF_W;
+        const tileCenterY = originY + (lu + lv + 1) * CFG.HALF_H;
+        const x0 = Math.max(0, Math.floor(tileCenterX - CFG.HALF_W));
+        const x1 = Math.min(canvas.width, Math.ceil(tileCenterX + CFG.HALF_W));
+        cellList.push({ lu, lv, depth: lu + lv, tileCenterX, tileCenterY, x0, x1 });
+      }
+    }
+
+    cellList.sort((a, b) => a.depth - b.depth || a.lu - b.lu);
+    for (let idx = 0; idx < cellList.length; idx++)
+      for (let x = cellList[idx].x0; x < cellList[idx].x1; x++) colOwner[x] = idx;
+
+    const fullData = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+
+    for (let idx = 0; idx < cellList.length; idx++) {
+      const c = cellList[idx];
+      const sw = c.x1 - c.x0;
+      if (sw <= 0) continue;
+
+      const { canvas: sc, ctx: sctx } = createBuffer(sw, canvas.height);
+      const sImg = sctx.createImageData(sw, canvas.height);
+      const sd = sImg.data, fd = fullData.data;
+      let hasPixels = false, minY = canvas.height, maxY = 0;
+
+      for (let x = c.x0; x < c.x1; x++) {
+        if (colOwner[x] !== idx) continue;
+        const lx = x - c.x0;
+        for (let y = 0; y < canvas.height; y++) {
+          const fi = (y * canvas.width + x) * 4;
+          if (fd[fi + 3] > 0) {
+            const si = (y * sw + lx) * 4;
+            sd[si] = fd[fi]; sd[si + 1] = fd[fi + 1]; sd[si + 2] = fd[fi + 2]; sd[si + 3] = fd[fi + 3];
+            hasPixels = true;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (!hasPixels) continue;
+      sctx.putImageData(sImg, 0, 0);
+      const cropH = maxY - minY + 1;
+      const { canvas: trimmed, ctx: tctx } = createBuffer(sw, cropH);
+      tctx.drawImage(sc, 0, minY, sw, cropH, 0, 0, sw, cropH);
+
+      slices.push({ lu: c.lu, lv: c.lv, canvas: trimmed, offsetX: c.x0 - c.tileCenterX, offsetY: minY - c.tileCenterY });
+    }
+    return slices;
+  }
+
+  bakeAllBuildings() {
+    for (const code of Object.keys(BUILDING_DB)) {
+      const def = BUILDING_DB[code];
+      this.buildings[code] = { rotSlices: [[], [], [], []], xraySlices: [[], [], [], []] };
+      for (let rot = 0; rot < 4; rot++) {
+        this.buildings[code].rotSlices[rot] = this.sliceBakedPrism(this.bakeIsoPrism(def.boxes, def.palette, { w: def.w, h: def.h, rot }));
+        this.buildings[code].xraySlices[rot] = this.sliceBakedPrism(this.bakeIsoPrism(def.boxes, def.palette, {
+          w: def.w, h: def.h, rot, maxZClip: CFG.XRAY_CUT_HEIGHT, isXrayCut: true
+        }));
+      }
+    }
+  }
+
+  bakeAllGoodsPiles() {
+    for (const gCode of Object.keys(GOODS_DB)) {
+      const g = GOODS_DB[gCode];
+      this.goods[gCode] = [];
+      const pal = { main: g.col, alt: g.alt, rack: [108, 72, 38] };
+      for (let tier = 1; tier <= 6; tier++) {
+        const boxes = [];
+        if (g.storage === "ARMORY") {
+          boxes.push(B(0.22, 0.22, 0, 0.78, 0.34, 3 + tier * 2, "rack"));
+          for (let t = 0; t < tier; t++) {
+            const xOff = 0.24 + (t % 3) * 0.18, yOff = 0.34 + Math.floor(t / 3) * 0.24;
+            boxes.push(B(xOff, yOff, 1, xOff + 0.14, yOff + 0.18, 6 + tier * 2, (t % 2 === 0) ? "main" : "alt"));
+          }
+        } else {
+          for (let layer = 0; layer < tier; layer++) {
+            const z0 = layer * 2.6, z1 = z0 + 2.6, ins = layer * 0.025;
+            if (gCode === "WOOD") {
+              boxes.push(B(0.16 + ins, 0.20, z0, 0.84 - ins, 0.44, z1, "main"));
+              boxes.push(B(0.16 + ins, 0.52, z0, 0.84 - ins, 0.78, z1, "alt"));
+            } else {
+              boxes.push(B(0.20 + ins, 0.20 + ins, z0, 0.48, 0.48, z1, "main"));
+              boxes.push(B(0.52, 0.20 + ins, z0, 0.80 - ins, 0.48, z1, "alt"));
+              boxes.push(B(0.20 + ins, 0.52, z0, 0.48, 0.80 - ins, z1, "alt"));
+              boxes.push(B(0.52, 0.52, z0, 0.80 - ins, 0.80 - ins, z1, "main"));
+            }
+          }
+        }
+        const baked = this.bakeIsoPrism(boxes, pal, { w: 1, h: 1, rot: 0 });
+        baked.canvas._anchorX = baked.originX;
+        baked.canvas._anchorY = baked.originY + CFG.HALF_H;
+        this.goods[gCode].push(baked.canvas);
+      }
+    }
+  }
+
+  bakeCropAndOrchardStages() {
+    this.crops.WHEAT = []; this.crops.HOPS = []; this.crops.APPLE = [];
+    for (let st = 0; st < 3; st++) {
+      const wb = this.bakeIsoPrism([
+        B(0.18,0.18,0, 0.82,0.34, 2 + st * 3, "c"),
+        B(0.18,0.44,0, 0.82,0.60, 2 + st * 3, "c"),
+        B(0.18,0.68,0, 0.82,0.84, 2 + st * 3, "c")
+      ], { c: st === 0 ? [118, 138, 58] : (st === 1 ? [168, 174, 62] : [228, 192, 72]) }, { w: 1, h: 1 });
+      wb.canvas._anchorX = wb.originX; wb.canvas._anchorY = wb.originY + CFG.HALF_H;
+      this.crops.WHEAT.push(wb.canvas);
+
+      const hb = this.bakeIsoPrism([
+        B(0.44,0.44,0, 0.56,0.56,16,"pole"),
+        B(0.30,0.30,2, 0.70,0.70, 4 + st * 5, "vine")
+      ], { pole: [122, 82, 42], vine: st === 0 ? [92, 136, 48] : [74, 158, 44] }, { w: 1, h: 1 });
+      hb.canvas._anchorX = hb.originX; hb.canvas._anchorY = hb.originY + CFG.HALF_H;
+      this.crops.HOPS.push(hb.canvas);
+
+      const { canvas: ac, ctx: actx } = createBuffer(36, 42);
+      actx.fillStyle = "rgba(22,18,10,0.32)"; actx.beginPath(); actx.ellipse(18, 36, 9, 4, 0, 0, Math.PI * 2); actx.fill();
+      actx.fillStyle = "#6e4928"; actx.fillRect(16, 22, 4, 14);
+      actx.fillStyle = "#4d8228"; actx.beginPath(); actx.arc(18, 17, 10, 0, Math.PI * 2); actx.fill();
+      actx.fillStyle = "#6ca338"; actx.beginPath(); actx.arc(16, 15, 7, 0, Math.PI * 2); actx.fill();
+      if (st === 2) {
+        actx.fillStyle = "#d92b22";
+        actx.fillRect(12, 14, 3, 3); actx.fillRect(20, 16, 3, 3); actx.fillRect(16, 19, 3, 3);
+      }
+      AssetBakery.postProcessRetro(ac, 7.5);
+      ac._anchorX = 18; ac._anchorY = 36;
+      this.crops.APPLE.push(ac);
+    }
+  }
+
+  bakeAnimals() {
+    const specs = {
+      OX:      { body: "#d8cbb8", spot: "#8c7b65", horn: "#e8dec8", w: 14, h: 8, legs: 6 },
+      COW:     { body: "#ebe5dc", spot: "#362c26", horn: "#d8c8a8", w: 13, h: 7, legs: 5 },
+      GAZELLE: { body: "#c99352", spot: "#f0dfc2", horn: "#544232", w: 10, h: 5, legs: 6 },
+      HORSE:   { body: "#8f562e", spot: "#4a2a14", horn: null,      w: 14, h: 7, legs: 7 }
+    };
+    for (const key of Object.keys(specs)) {
+      const sp = specs[key];
+      this.animals[key] = [];
+      for (let f = 0; f < 2; f++) {
+        const { canvas, ctx } = createBuffer(28, 26);
+        const ax = 14, ay = 22, step = f === 0 ? -1 : 1;
+        ctx.fillStyle = "rgba(20,15,10,0.34)"; ctx.beginPath(); ctx.ellipse(ax, ay + 1, sp.w * 0.55, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sp.body;
+        ctx.fillRect(ax - 5 + step, ay - sp.legs, 2, sp.legs);
+        ctx.fillRect(ax + 3 - step, ay - sp.legs, 2, sp.legs);
+        ctx.fillRect(ax - (sp.w >> 1), ay - sp.legs - sp.h, sp.w, sp.h);
+        ctx.fillStyle = sp.spot; ctx.fillRect(ax - 2, ay - sp.legs - sp.h + 1, 4, 3);
+        ctx.fillStyle = sp.body; ctx.fillRect(ax + (sp.w >> 1) - 1, ay - sp.legs - sp.h - 3, 5, 5);
+        if (sp.horn) { ctx.fillStyle = sp.horn; ctx.fillRect(ax + (sp.w >> 1) + 1, ay - sp.legs - sp.h - 5, 2, 2); }
+        AssetBakery.postProcessRetro(canvas, 7.0);
+        canvas._anchorX = ax; canvas._anchorY = ay;
+        this.animals[key].push(canvas);
+      }
+    }
+  }
+
+  bakeUnitsAndBanners() {
+    for (const teamKey of Object.keys(TEAM_DB)) {
+      const team = TEAM_DB[teamKey];
+      const tCol = team.primary;
+
+      const makeSilhouette = (srcCanvas, rgbaStr) => {
+        const { canvas, ctx } = createBuffer(srcCanvas.width, srcCanvas.height);
+        ctx.drawImage(srcCanvas, 0, 0);
+        ctx.globalCompositeOperation = "source-in";
+        ctx.fillStyle = rgbaStr;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        canvas._anchorX = srcCanvas._anchorX; canvas._anchorY = srcCanvas._anchorY;
+        return canvas;
+      };
+
+      const bakeWorkerFrame = (roleDef, state, frameIdx) => {
+        const { canvas, ctx } = createBuffer(26, 34);
+        const ax = 13, ay = 28;
+        ctx.fillStyle = "rgba(20, 14, 8, 0.38)";
+        ctx.beginPath(); ctx.ellipse(ax, ay + 1, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+        const bob = (state === "WALK" && frameIdx % 2 === 1) ? -1 : 0;
+        const stride = state === "WALK" ? (frameIdx === 0 ? -2 : (frameIdx === 2 ? 2 : 0)) : 0;
+        const bend = (state === "WORK" && frameIdx % 2 === 1) ? 2 : 0;
+
+        ctx.fillStyle = "#5c4630";
+        ctx.fillRect(ax - 3 + stride, ay - 7, 2, 7);
+        ctx.fillRect(ax + 1 - stride, ay - 7, 2, 7);
+
+        const tc = roleDef.tunic;
+        ctx.fillStyle = `rgb(${tc[0]},${tc[1]},${tc[2]})`;
+        ctx.fillRect(ax - 4, ay - 15 + bob + bend, 8, 9 - bend);
+
+        ctx.fillStyle = `rgb(${tCol[0]},${tCol[1]},${tCol[2]})`;
+        ctx.fillRect(ax - 4, ay - 11 + bob + bend, 8, 3);
+
+        ctx.fillStyle = "#d9a97c";
+        if (state === "WORK") {
+          const armY = frameIdx % 2 === 0 ? ay - 18 : ay - 11;
+          ctx.fillRect(ax + 3, armY, 4, 3);
+          ctx.fillStyle = roleDef.tool === "CROSS" ? "#f0c84b" : "#b8c0c8";
+          ctx.fillRect(ax + 6, armY - 3, 2, 6);
+        } else {
+          ctx.fillRect(ax - 6, ay - 14 + bob, 2, 6);
+          ctx.fillRect(ax + 4, ay - 14 + bob, 2, 6);
+          if (roleDef.tool === "CROSS") {
+            ctx.fillStyle = "#f2c649";
+            ctx.fillRect(ax + 6, ay - 20 + bob, 2, 9);
+            ctx.fillRect(ax + 4, ay - 18 + bob, 6, 2);
+          } else if (roleDef.tool === "WATER_BUCKET") {
+            ctx.fillStyle = "#3a88c9";
+            ctx.fillRect(ax + 5, ay - 10 + bob, 4, 4);
+          } else if (roleDef.tool === "CENSER") {
+            ctx.fillStyle = "#8ae0a0";
+            ctx.fillRect(ax + 5, ay - 12 + bob, 4, 4);
+          } else if (roleDef.tool === "BOW") {
+            ctx.fillStyle = "#8c5828";
+            ctx.fillRect(ax + 6, ay - 17 + bob, 2, 9);
+          }
+        }
+
+        ctx.fillStyle = "#e0b184";
+        ctx.fillRect(ax - 3, ay - 20 + bob + bend, 6, 5);
+        ctx.fillStyle = roleDef.tool === "CROSS" ? "#e8e2d0" : "#6e4e2e";
+        ctx.fillRect(ax - 3, ay - 21 + bob + bend, 6, 2);
+
+        AssetBakery.postProcessRetro(canvas, 7.0);
+        canvas._anchorX = ax; canvas._anchorY = ay;
+        return canvas;
+      };
+
+      const bakeLordFrame = (frameIdx) => {
+        const { canvas, ctx } = createBuffer(28, 38);
+        const ax = 14, ay = 32, capeWave = frameIdx % 2;
+        ctx.fillStyle = "rgba(16,12,8,0.45)"; ctx.beginPath(); ctx.ellipse(ax, ay + 1, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgb(${tCol[0]},${tCol[1]},${tCol[2]})`; ctx.fillRect(ax - 7 - capeWave, ay - 20, 14 + capeWave, 17);
+        ctx.fillStyle = "#aeb6bf"; ctx.fillRect(ax - 4, ay - 19, 8, 11);
+        ctx.fillStyle = "#7a828c"; ctx.fillRect(ax - 3, ay - 8, 2, 8); ctx.fillRect(ax + 1, ay - 8, 2, 8);
+        ctx.fillStyle = "#d8dee6"; ctx.fillRect(ax + 5, ay - 22, 2, 13);
+        ctx.fillStyle = "#c4ccd4"; ctx.fillRect(ax - 3, ay - 25, 6, 6);
+        ctx.fillStyle = "#f0c248"; ctx.fillRect(ax - 4, ay - 28, 8, 4);
+        AssetBakery.postProcessRetro(canvas, 7.0);
+        canvas._anchorX = ax; canvas._anchorY = ay;
+        return canvas;
+      };
+
+      const rolesBaked = {};
+      for (const rKey of Object.keys(WORKER_ROLES)) {
+        const rDef = WORKER_ROLES[rKey];
+        rolesBaked[rKey] = {
+          IDLE: [bakeWorkerFrame(rDef, "IDLE", 0), bakeWorkerFrame(rDef, "IDLE", 1)],
+          WALK: [0, 1, 2, 3].map(i => bakeWorkerFrame(rDef, "WALK", i)),
+          WORK: [bakeWorkerFrame(rDef, "WORK", 0), bakeWorkerFrame(rDef, "WORK", 1)]
+        };
+      }
+      const lord = { IDLE: [bakeLordFrame(0), bakeLordFrame(1)] };
+      this.units[team.id] = {
+        roles: rolesBaked, lord,
+        silPeasant: makeSilhouette(rolesBaked.PEASANT.IDLE[0], team.silhouette),
+        silLord: makeSilhouette(lord.IDLE[0], team.silhouette)
+      };
+
+      this.banners[team.id] = [];
+      for (let f = 0; f < 4; f++) {
+        const { canvas, ctx } = createBuffer(26, 42);
+        const px = 6, py = 38;
+        ctx.fillStyle = "#6e4d2b"; ctx.fillRect(px, py - 34, 2, 34);
+        ctx.fillStyle = "#e8b84b"; ctx.fillRect(px - 1, py - 36, 4, 2);
+        for (let bx = 0; bx < 15; bx++) {
+          const wy = Math.round(Math.sin((bx * 0.45) + (f * Math.PI * 0.5)) * 1.6);
+          ctx.fillStyle = `rgb(${tCol[0]},${tCol[1]},${tCol[2]})`;
+          ctx.fillRect(px + 2 + bx, py - 33 + wy, 1, 11);
+          if (bx >= 4 && bx <= 9) {
+            ctx.fillStyle = `rgb(${team.secondary[0]},${team.secondary[1]},${team.secondary[2]})`;
+            ctx.fillRect(px + 2 + bx, py - 29 + wy, 1, 3);
+          }
+        }
+        AssetBakery.postProcessRetro(canvas, 7.0);
+        canvas._anchorX = px + 1; canvas._anchorY = py;
+        this.banners[team.id].push(canvas);
+      }
+    }
+  }
+}
+
+
+// === [S04: TILEMAP & GENERATOR] ===
+class TileMap {
+  constructor(size = CFG.MAP_SIZE) {
+    this.size = size;
+    this.count = size * size;
+    this.biome = new Uint8Array(this.count);
+    this.elevation = new Uint8Array(this.count);
+    this.flags = new Uint16Array(this.count);
+    this.buildingId = new Int32Array(this.count);
+    this.resourceAmt = new Uint16Array(this.count);
+    this.variant = new Uint8Array(this.count);
+    this.regrowTimer = new Float32Array(this.count);
+    this.buildingId.fill(-1);
+    this.seed = 1187;
+    this.marshTiles = [];
+  }
+
+  idx(gx, gy) { return gy * this.size + gx; }
+  inBounds(gx, gy) { return gx >= 0 && gx < this.size && gy >= 0 && gy < this.size; }
+
+  setBiome(i, bId, resAmt = 0) {
+    this.biome[i] = bId;
+    const occupiedBit = this.flags[i] & TILE_FLAG.OCCUPIED;
+    this.flags[i] = BIOME_DB[bId].flags | occupiedBit;
+    this.resourceAmt[i] = resAmt;
+    this.regrowTimer[i] = 0;
+  }
+
+  isTileWalkable(gx, gy) {
+    if (!this.inBounds(gx, gy)) return false;
+    const fl = this.flags[gy * this.size + gx];
+    return ((fl & TILE_FLAG.WALKABLE) !== 0) && ((fl & TILE_FLAG.OCCUPIED) === 0);
+  }
+
+  generateCrusaderValley(seed = 1187) {
+    this.seed = seed >>> 0;
+    this.buildingId.fill(-1);
+    this.resourceAmt.fill(0);
+    this.regrowTimer.fill(0);
+    this.marshTiles.length = 0;
+
+    const N = this.size;
+    const prng = new PRNG(this.seed);
+    const elevNoise = new DeterministicNoise2D(this.seed ^ 0xA511E9);
+    const moistureNoise = new DeterministicNoise2D(this.seed ^ 0x3C6EF3);
+    const oreNoise = new DeterministicNoise2D(this.seed ^ 0x7F4A7C);
+
+    const p1Center = { gx: 26, gy: 116 };
+    const p2Center = { gx: 116, gy: 26 };
+
+    for (let gy = 0; gy < N; gy++) {
+      for (let gx = 0; gx < N; gx++) {
+        const i = gy * N + gx;
+        this.variant[i] = prng.int(0, 3);
+
+        const d1 = Math.hypot(gx - p1Center.gx, gy - p1Center.gy);
+        const d2 = Math.hypot(gx - p2Center.gx, gy - p2Center.gy);
+        const minCastleDist = Math.min(d1, d2);
+
+        const along = (gx + gy) * 0.5;
+        const meander = Math.sin(along * 0.075 + 0.6) * 9.5 + elevNoise.fbm(along * 0.03, 4.2, 3) * 7.5;
+        const riverDist = Math.abs((gx - gy) * 0.7071 - meander);
+        const isFordZone = Math.abs(along - 48) < 5.0 || Math.abs(along - 96) < 5.0;
+
+        let hVal = elevNoise.fbm(gx * 0.028, gy * 0.028, 4);
+        const edgeDist = Math.min(gx, gy, N - 1 - gx, N - 1 - gy);
+        if (edgeDist < 12) hVal += (12 - edgeDist) * 0.055;
+
+        let elev = hVal > 0.36 ? 4 : (hVal > 0.22 ? 3 : (hVal > 0.08 ? 2 : 1));
+        if (riverDist < 16) elev = riverDist < 8.5 ? 0 : 1;
+        if (minCastleDist < 24) elev = 1;
+        this.elevation[i] = elev;
+
+        const nearP1Quarry = Math.abs(gx - (p1Center.gx + 17)) <= 3 && Math.abs(gy - (p1Center.gy + 2)) <= 3;
+        const nearP2Quarry = Math.abs(gx - (p2Center.gx - 17)) <= 3 && Math.abs(gy - (p2Center.gy - 2)) <= 3;
+        const nearP1Iron   = Math.abs(gx - (p1Center.gx - 14)) <= 3 && Math.abs(gy - (p1Center.gy - 8)) <= 3;
+        const nearP2Iron   = Math.abs(gx - (p2Center.gx + 14)) <= 3 && Math.abs(gy - (p2Center.gy + 8)) <= 3;
+        const nearP1Pitch  = Math.abs(gx - (p1Center.gx + 15)) <= 2 && Math.abs(gy - (p1Center.gy - 13)) <= 2;
+        const nearP2Pitch  = Math.abs(gx - (p2Center.gx - 15)) <= 2 && Math.abs(gy - (p2Center.gy + 13)) <= 2;
+        const nearP1Oasis  = Math.hypot(gx - (p1Center.gx + 5), gy - (p1Center.gy - 18)) < 7.8;
+        const nearP2Oasis  = Math.hypot(gx - (p2Center.gx - 5), gy - (p2Center.gy + 18)) < 7.8;
+
+        if (minCastleDist < 14.5) { this.setBiome(i, BIOME.DESERT_SAND, 0); continue; }
+        if (nearP1Quarry || nearP2Quarry) { this.elevation[i] = 1; this.setBiome(i, BIOME.ROCK_BOULDERS, 500); continue; }
+        if (nearP1Iron || nearP2Iron) { this.elevation[i] = 1; this.setBiome(i, BIOME.IRON_ORE, 350); continue; }
+        if (nearP1Pitch || nearP2Pitch) { this.elevation[i] = 1; this.setBiome(i, BIOME.MARSH_PITCH, 200); this.marshTiles.push(i); continue; }
+
+        if (nearP1Oasis || nearP2Oasis) {
+          this.elevation[i] = 1;
+          if (prng.next() < 0.14 && Math.hypot(gx - (p1Center.gx + 5), gy - (p1Center.gy - 18)) > 4.8 &&
+              Math.hypot(gx - (p2Center.gx - 5), gy - (p2Center.gy + 18)) > 4.8) {
+            this.setBiome(i, BIOME.DATE_PALM, 36);
+          } else {
+            this.setBiome(i, BIOME.OASIS_GRASS, 0);
+          }
+          continue;
+        }
+
+        if (riverDist < 3.4) { this.setBiome(i, isFordZone ? BIOME.SHALLOW_FORD : BIOME.DEEP_WATER, 0); this.elevation[i] = 0; continue; }
+
+        const marshVal = moistureNoise.fbm(gx * 0.06, gy * 0.06, 3);
+        if (riverDist >= 3.4 && riverDist < 7.2 && !isFordZone && marshVal > 0.24) {
+          this.setBiome(i, BIOME.MARSH_PITCH, 150);
+          this.elevation[i] = 0;
+          this.marshTiles.push(i);
+          continue;
+        }
+
+        const oasisWidth = 11.2 + moistureNoise.noise(gx * 0.05, gy * 0.05) * 3.5;
+        if (riverDist < oasisWidth && elev <= 1) {
+          const palmRoll = prng.next();
+          if ((riverDist > 6.0 && palmRoll < 0.18) || (riverDist <= 6.0 && palmRoll < 0.04)) this.setBiome(i, BIOME.DATE_PALM, 36);
+          else this.setBiome(i, BIOME.OASIS_GRASS, 0);
+          continue;
+        }
+
+        const oreVal = oreNoise.fbm(gx * 0.075, gy * 0.075, 3);
+        if (elev >= 3 && oreVal > 0.22) { this.setBiome(i, BIOME.IRON_ORE, 250); continue; }
+        if (elev >= 2 && oreVal < -0.22) { this.setBiome(i, BIOME.ROCK_BOULDERS, 400); continue; }
+
+        this.setBiome(i, BIOME.DESERT_SAND, 0);
+      }
+    }
+    return { p1Center, p2Center };
+  }
+
+  updateTreeRegrowth(dt) {
+    for (let i = 0; i < this.count; i++) {
+      if ((this.flags[i] & TILE_FLAG.STUMP) !== 0) {
+        this.regrowTimer[i] -= dt;
+        if (this.regrowTimer[i] <= 0) {
+          this.flags[i] &= ~TILE_FLAG.STUMP;
+          this.regrowTimer[i] = 0;
+          if ((this.flags[i] & TILE_FLAG.OCCUPIED) === 0) {
+            this.biome[i] = BIOME.DATE_PALM;
+            this.resourceAmt[i] = 36;
+          }
+        }
+      }
+    }
+  }
+}
+
+
+// === [S05: ISOCAMERA] ===
+class IsoCamera {
+  constructor() {
+    this.x = 0; this.y = 144 * 16; this.zoom = 1.0; this.rot = 0;
+    this.viewW = window.innerWidth; this.viewH = window.innerHeight;
+    this.isDragging = false; this.dragLastX = 0; this.dragLastY = 0;
+    this.mouseX = -1; this.mouseY = -1; this.mouseInside = false;
+  }
+  resize(w, h) { this.viewW = w; this.viewH = h; }
+  uvzToWorldPx(u, v, z = 0) { return { wx: (u - v) * CFG.HALF_W, wy: (u + v) * CFG.HALF_H - z * CFG.ELEV_PX }; }
+  tileCenterToWorldPx(gx, gy, z = 0) {
+    const { u, v } = tileToRotated(gx, gy, this.rot, CFG.MAP_SIZE);
+    return { wx: (u - v) * CFG.HALF_W, wy: (u + v + 1) * CFG.HALF_H - z * CFG.ELEV_PX };
+  }
+  worldPxToScreen(wx, wy) {
+    return { sx: (wx - this.x) * this.zoom + this.viewW * 0.5, sy: (wy - this.y) * this.zoom + this.viewH * 0.5 };
+  }
+  screenToWorldPx(sx, sy) {
+    return { wx: (sx - this.viewW * 0.5) / this.zoom + this.x, wy: (sy - this.viewH * 0.5) / this.zoom + this.y };
+  }
+  focusOnTile(gx, gy, tileMap) {
+    const z = tileMap.inBounds(gx, gy) ? tileMap.elevation[tileMap.idx(gx, gy)] : 1;
+    const p = this.tileCenterToWorldPx(gx, gy, z);
+    this.x = p.wx; this.y = p.wy;
+  }
+  rotate90(dir, tileMap) {
+    const centerHit = this.screenToGridRayMarch(this.viewW * 0.5, this.viewH * 0.5, tileMap);
+    this.rot = (this.rot + dir + 4) & 3;
+    if (centerHit.valid) this.focusOnTile(centerHit.gx, centerHit.gy, tileMap);
+  }
+  zoomAtScreen(sx, sy, zoomFactor) {
+    const before = this.screenToWorldPx(sx, sy);
+    this.zoom = clamp(this.zoom * zoomFactor, CFG.ZOOM_MIN, CFG.ZOOM_MAX);
+    const after = this.screenToWorldPx(sx, sy);
+    this.x += (before.wx - after.wx);
+    this.y += (before.wy - after.wy);
+  }
+  screenToGridRayMarch(sx, sy, tileMap) {
+    const { wx, wy } = this.screenToWorldPx(sx, sy);
+    const N = tileMap.size;
+    let fallbackGx = -1, fallbackGy = -1;
+    for (let z = 8.0; z >= 0.0; z -= 0.5) {
+      const wyAdj = wy + z * CFG.ELEV_PX;
+      const a = wx / CFG.HALF_W, b = wyAdj / CFG.HALF_H;
+      const iu = Math.floor((b + a) * 0.5), iv = Math.floor((b - a) * 0.5);
+      if (iu < 0 || iu >= N || iv < 0 || iv >= N) continue;
+      const { gx, gy } = rotatedToTile(iu, iv, this.rot, N);
+      fallbackGx = gx; fallbackGy = gy;
+      const tileElev = tileMap.elevation[gy * N + gx];
+      if (tileElev >= z - 0.25) return { valid: true, gx, gy, z: tileElev, u: iu, v: iv };
+    }
+    if (tileMap.inBounds(fallbackGx, fallbackGy)) {
+      const e = tileMap.elevation[fallbackGy * N + fallbackGx];
+      const { u, v } = tileToRotated(fallbackGx, fallbackGy, this.rot, N);
+      return { valid: true, gx: fallbackGx, gy: fallbackGy, z: e, u, v };
+    }
+    return { valid: false, gx: -1, gy: -1, z: 0, u: -1, v: -1 };
+  }
+  getViewportWorldBounds(padPx = 140) {
+    const tl = this.screenToWorldPx(-padPx, -padPx);
+    const br = this.screenToWorldPx(this.viewW + padPx, this.viewH + padPx);
+    return { minX: tl.wx, maxX: br.wx, minY: tl.wy, maxY: br.wy };
+  }
+}
+
+
+// === [S06: PARTICLES & DECALS] ===
+class TerrainChunkCache {
+  constructor(tileMap, bakery) {
+    this.tileMap = tileMap;
+    this.bakery = bakery;
+    this.decals = [];
+    this.chunks = [[], [], [], []];
+    this.initChunkDescriptors();
+  }
+
+  initChunkDescriptors() {
+    const CPA = CFG.CHUNKS_PER_AXIS, CS = CFG.CHUNK_SIZE;
+    const maxElevPad = CFG.MAX_ELEV * CFG.ELEV_PX + 22;
+    const chunkPixelW = (CS * 2) * CFG.HALF_W + 8;
+    const chunkPixelH = (CS * 2) * CFG.HALF_H + maxElevPad * 2;
+
+    for (let rot = 0; rot < 4; rot++) {
+      this.chunks[rot] = [];
+      for (let cv = 0; cv < CPA; cv++) {
+        for (let cu = 0; cu < CPA; cu++) {
+          const u0 = cu * CS, v0 = cv * CS;
+          this.chunks[rot].push({
+            cu, cv, u0, v0,
+            worldX: (u0 - (v0 + CS - 1)) * CFG.HALF_W - CFG.HALF_W - 4,
+            worldY: (u0 + v0) * CFG.HALF_H - maxElevPad,
+            w: chunkPixelW, h: chunkPixelH, canvas: null, ctx: null, dirty: true
+          });
+        }
+      }
+    }
+  }
+
+  invalidateAll(clearDecals = false) {
+    if (clearDecals) this.decals.length = 0;
+    for (let rot = 0; rot < 4; rot++)
+      for (let i = 0; i < this.chunks[rot].length; i++) this.chunks[rot][i].dirty = true;
+  }
+
+  invalidateTileArea(gx0, gy0, w, h) {
+    const N = this.tileMap.size, CS = CFG.CHUNK_SIZE, CPA = CFG.CHUNKS_PER_AXIS;
+    for (let rot = 0; rot < 4; rot++) {
+      for (let dy = -1; dy <= h; dy++) {
+        for (let dx = -1; dx <= w; dx++) {
+          const gx = gx0 + dx, gy = gy0 + dy;
+          if (!this.tileMap.inBounds(gx, gy)) continue;
+          const { u, v } = tileToRotated(gx, gy, rot, N);
+          const cu = clamp((u / CS) | 0, 0, CPA - 1), cv = clamp((v / CS) | 0, 0, CPA - 1);
+          this.chunks[rot][cv * CPA + cu].dirty = true;
+        }
+      }
+    }
+  }
+
+  bakeChunk(rot, chunk) {
+    if (!chunk.canvas) {
+      const buf = createBuffer(chunk.w, chunk.h);
+      chunk.canvas = buf.canvas; chunk.ctx = buf.ctx;
+    } else {
+      chunk.ctx.clearRect(0, 0, chunk.w, chunk.h);
+    }
+    const ctx = chunk.ctx, CS = CFG.CHUNK_SIZE, N = this.tileMap.size;
+    for (let du = 0; du < CS; du++) {
+      for (let dv = 0; dv < CS; dv++) {
+        const u = chunk.u0 + du, v = chunk.v0 + dv;
+        const { gx, gy } = rotatedToTile(u, v, rot, N);
+        const idx = gy * N + gx;
+        const sprite = this.bakery.tiles.get(`${this.tileMap.biome[idx]}_${this.tileMap.variant[idx]}_${this.tileMap.elevation[idx]}`);
+        if (!sprite) continue;
+        const wx = (u - v) * CFG.HALF_W;
+        const wy = (u + v + 1) * CFG.HALF_H - this.tileMap.elevation[idx] * CFG.ELEV_PX;
+        ctx.drawImage(sprite, Math.round(wx - chunk.worldX - sprite._anchorX), Math.round(wy - chunk.worldY - sprite._anchorY));
+      }
+    }
+    for (let d = 0; d < this.decals.length; d++) this.stampDecalOnChunk(rot, chunk, this.decals[d]);
+    chunk.dirty = false;
+  }
+
+  stampDecalOnChunk(rot, chunk, decal) {
+    const { u, v } = worldPosToRotatedUV(decal.wx, decal.wy, rot, this.tileMap.size);
+    const lx = (u - v) * CFG.HALF_W - chunk.worldX;
+    const ly = (u + v) * CFG.HALF_H - decal.z * CFG.ELEV_PX - chunk.worldY;
+    if (lx < -40 || lx > chunk.w + 40 || ly < -40 || ly > chunk.h + 40) return;
+
+    const ctx = chunk.ctx, prng = new PRNG(decal.seed);
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = "rgba(28, 20, 14, 0.55)";
+    ctx.beginPath(); ctx.ellipse(lx, ly, decal.radius * 1.25, decal.radius * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+    for (let s = 0; s < 14; s++) {
+      const ang = prng.range(0, Math.PI * 2), dist = prng.range(0, decal.radius * 1.15);
+      const sx = Math.round(lx + Math.cos(ang) * dist), sy = Math.round(ly + Math.sin(ang) * dist * 0.5);
+      const sz = prng.int(2, 4);
+      ctx.fillStyle = (s % 3 === 0) ? "rgba(120, 16, 16, 0.78)" : "rgba(40, 28, 20, 0.72)";
+      ctx.fillRect(sx, sy, sz, Math.max(1, sz - 1));
+    }
+    ctx.restore();
+  }
+
+  addPermanentDecal(wx, wy, z, type = "SCORCH_BLOOD", radius = 16, seed = 999) {
+    const decal = { wx, wy, z, type, radius, seed };
+    this.decals.push(decal);
+    if (this.decals.length > 600) this.decals.shift();
+    for (let rot = 0; rot < 4; rot++) {
+      for (let i = 0; i < this.chunks[rot].length; i++) {
+        const ch = this.chunks[rot][i];
+        if (!ch.dirty && ch.canvas) this.stampDecalOnChunk(rot, ch, decal);
+      }
+    }
+  }
+}
+
+class ParticleSystem {
+  constructor() {
+    this.max = CFG.MAX_PARTICLES;
+    this.stride = CFG.PARTICLE_STRIDE;
+    this.buf = new Float32Array(this.max * this.stride);
+    this.cursor = 0;
+    this.prng = new PRNG(200209);
+  }
+
+  spawn(wx, wy, wz, vx, vy, vz, maxLife, size, r, g, b, kind) {
+    const base = this.cursor * this.stride;
+    this.cursor = (this.cursor + 1) % this.max;
+    this.buf[base + 0] = 1;
+    this.buf[base + 1] = wx; this.buf[base + 2] = wy; this.buf[base + 3] = wz;
+    this.buf[base + 4] = vx; this.buf[base + 5] = vy; this.buf[base + 6] = vz;
+    this.buf[base + 7] = 0;  this.buf[base + 8] = maxLife;
+    this.buf[base + 9] = size;
+    this.buf[base + 10] = ((r & 0xF8) << 16) | ((g & 0xFC) << 8) | (b & 0xF8);
+    this.buf[base + 11] = kind;
+  }
+
+  emitCampfire(wx, wy, wz) {
+    this.spawn(wx + this.prng.range(-0.18, 0.18), wy + this.prng.range(-0.18, 0.18), wz + 0.5,
+      this.prng.range(-0.15, 0.15), this.prng.range(-0.15, 0.15), this.prng.range(1.4, 2.4),
+      this.prng.range(0.45, 0.8), this.prng.range(2, 3.5), 248, this.prng.int(110, 200), 24, 0);
+    if (this.prng.next() < 0.5) this.emitChimneySmoke(wx, wy, wz + 1.1);
+  }
+
+  emitBuildingFire(wx, wy, wz, w, h) {
+    for (let k = 0; k < 2; k++) {
+      const fx = wx + this.prng.range(0.15, w - 0.15);
+      const fy = wy + this.prng.range(0.15, h - 0.15);
+      this.spawn(fx, fy, wz + this.prng.range(0.6, 2.0),
+        this.prng.range(-0.25, 0.25), this.prng.range(-0.25, 0.25), this.prng.range(2.0, 3.6),
+        this.prng.range(0.45, 0.9), this.prng.range(3.5, 6), 248, this.prng.int(80, 195), 20, 0);
+    }
+    if (this.prng.next() < 0.7) {
+      this.emitChimneySmoke(wx + w * 0.5, wy + h * 0.5, wz + 2.2);
+    }
+  }
+
+  emitWaterSplash(wx, wy, wz) {
+    for (let i = 0; i < 10; i++) {
+      this.spawn(wx + this.prng.range(-0.3, 0.3), wy + this.prng.range(-0.3, 0.3), wz + 0.9,
+        this.prng.range(-1.5, 1.5), this.prng.range(-1.5, 1.5), this.prng.range(1.5, 3.2),
+        0.55, 3.0, 88, 178, 244, 3);
+    }
+  }
+
+  emitPlagueMiasma(wx, wy, wz, radius = 2.4) {
+    const ang = this.prng.range(0, Math.PI * 2);
+    const dist = this.prng.range(0, radius);
+    this.spawn(wx + Math.cos(ang) * dist, wy + Math.sin(ang) * dist, wz + this.prng.range(0.2, 1.1),
+      this.prng.range(-0.25, 0.25), this.prng.range(-0.25, 0.25), this.prng.range(0.45, 1.1),
+      this.prng.range(0.9, 1.7), this.prng.range(4, 7), 86, 212, 68, 1);
+  }
+
+  emitRemedySteam(wx, wy, wz) {
+    for (let i = 0; i < 2; i++) {
+      this.spawn(wx + this.prng.range(-0.5, 0.5), wy + this.prng.range(-0.5, 0.5), wz + 0.7,
+        this.prng.range(-0.4, 0.4), this.prng.range(-0.4, 0.4), this.prng.range(1.0, 2.0),
+        0.8, 4.5, 238, 248, 252, 1);
+    }
+  }
+
+  emitChimneySmoke(wx, wy, wz) {
+    this.spawn(wx + this.prng.range(-0.15, 0.15), wy + this.prng.range(-0.15, 0.15), wz,
+      this.prng.range(-0.35, 0.1), this.prng.range(-0.25, 0.15), this.prng.range(1.1, 1.8),
+      this.prng.range(1.1, 2.0), this.prng.range(3, 5), 108, 104, 98, 1);
+  }
+
+  emitMarshBubble(wx, wy, wz) {
+    this.spawn(wx + this.prng.range(-0.35, 0.35), wy + this.prng.range(-0.35, 0.35), wz + 0.05,
+      0, 0, this.prng.range(0.35, 0.75), this.prng.range(0.7, 1.3), this.prng.range(2, 4), 72, 92, 56, 2);
+  }
+
+  emitWorkChips(wx, wy, wz, r = 188, g = 148, b = 88) {
+    for (let i = 0; i < 4; i++) {
+      this.spawn(wx + this.prng.range(-0.15, 0.15), wy + this.prng.range(-0.15, 0.15), wz + 0.6,
+        this.prng.range(-1.4, 1.4), this.prng.range(-1.4, 1.4), this.prng.range(1.8, 3.4),
+        this.prng.range(0.35, 0.65), 2.5, r, g, b, 3);
+    }
+  }
+
+  emitDebrisBurst(wx, wy, wz) {
+    for (let i = 0; i < 32; i++) {
+      const ang = this.prng.range(0, Math.PI * 2), spd = this.prng.range(0.8, 3.6);
+      const isBlood = i % 4 === 0;
+      this.spawn(wx + this.prng.range(-0.2, 0.2), wy + this.prng.range(-0.2, 0.2), wz + 0.2,
+        Math.cos(ang) * spd, Math.sin(ang) * spd, this.prng.range(2.8, 6.2),
+        this.prng.range(0.6, 1.35), isBlood ? 2.5 : this.prng.range(2.5, 4.5),
+        isBlood ? 168 : 164, isBlood ? 24 : 148, isBlood ? 24 : 122, 3);
+    }
+  }
+
+  update(dt) {
+    const b = this.buf, S = this.stride;
+    for (let i = 0; i < this.max; i++) {
+      const idx = i * S;
+      if (b[idx] === 0) continue;
+      b[idx + 7] += dt;
+      if (b[idx + 7] >= b[idx + 8]) { b[idx] = 0; continue; }
+      const kind = b[idx + 11];
+      b[idx + 1] += b[idx + 4] * dt;
+      b[idx + 2] += b[idx + 5] * dt;
+      b[idx + 3] += b[idx + 6] * dt;
+      if (kind === 3) {
+        b[idx + 6] -= 11.5 * dt;
+        if (b[idx + 3] < 0) { b[idx + 3] = 0; b[idx + 6] *= -0.38; b[idx + 4] *= 0.6; b[idx + 5] *= 0.6; }
+      } else if (kind === 1) {
+        b[idx + 4] -= 0.12 * dt;
+      }
+    }
+  }
+}
+
+
+// === [S07: ECONOMY & WALKERS] ===
+class StockpileManager {
+  constructor() { this.reset(); }
+
+  reset() {
+    this.containers = {
+      1: { STOCKPILE: [], GRANARY: [], ARMORY: [] },
+      2: { STOCKPILE: [], GRANARY: [], ARMORY: [] }
+    };
+  }
+
+  registerBuilding(bObj) {
+    const teamStore = this.containers[bObj.teamId];
+    if (!teamStore) return;
+    if (bObj.typeCode === "STOCKPILE") {
+      bObj.slices = [
+        { ox: 0.95, oy: 0.95, good: null, amt: 0 },
+        { ox: 2.95, oy: 0.95, good: null, amt: 0 },
+        { ox: 0.95, oy: 2.95, good: null, amt: 0 },
+        { ox: 2.95, oy: 2.95, good: null, amt: 0 }
+      ];
+      teamStore.STOCKPILE.push(bObj);
+    } else if (bObj.typeCode === "GRANARY" || bObj.typeCode === "ARMORY") {
+      bObj.maxTotal = bObj.typeCode === "GRANARY" ? 250 : 50;
+      bObj.slices = [
+        { ox: 0.95, oy: 0.95, good: null, amt: 0 },
+        { ox: 1.95, oy: 0.95, good: null, amt: 0 },
+        { ox: 0.95, oy: 1.95, good: null, amt: 0 },
+        { ox: 1.95, oy: 1.95, good: null, amt: 0 }
+      ];
+      teamStore[bObj.typeCode].push(bObj);
+    }
+  }
+
+  unregisterBuilding(bObj) {
+    const teamStore = this.containers[bObj.teamId];
+    if (!teamStore || !teamStore[bObj.typeCode]) return;
+    const arr = teamStore[bObj.typeCode];
+    const idx = arr.indexOf(bObj);
+    if (idx !== -1) arr.splice(idx, 1);
+  }
+
+  getBuildingTotal(bObj) {
+    if (!bObj.slices) return 0;
+    let sum = 0;
+    for (let i = 0; i < bObj.slices.length; i++) sum += bObj.slices[i].amt;
+    return sum;
+  }
+
+  getAmount(teamId, goodCode) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo) return 0;
+    const list = this.containers[teamId][gInfo.storage];
+    let total = 0;
+    for (let i = 0; i < list.length; i++)
+      for (let s = 0; s < list[i].slices.length; s++)
+        if (list[i].slices[s].good === goodCode) total += list[i].slices[s].amt;
+    return total;
+  }
+
+  getCategoryTotal(teamId, storageKind) {
+    const list = this.containers[teamId][storageKind];
+    let sum = 0;
+    for (let i = 0; i < list.length; i++) sum += this.getBuildingTotal(list[i]);
+    return sum;
+  }
+
+  hasSpaceFor(teamId, goodCode, minSpace = 1) { return this.getFreeSpaceFor(teamId, goodCode) >= minSpace; }
+
+  getFreeSpaceFor(teamId, goodCode) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo) return 0;
+    const list = this.containers[teamId][gInfo.storage];
+    let free = 0;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      if (gInfo.storage === "STOCKPILE") {
+        for (let s = 0; s < b.slices.length; s++) {
+          const sl = b.slices[s];
+          if (sl.good === goodCode) free += (gInfo.sliceCap - sl.amt);
+          else if (!sl.good || sl.amt === 0) free += gInfo.sliceCap;
+        }
+      } else {
+        const bRem = Math.max(0, b.maxTotal - this.getBuildingTotal(b));
+        let hasSlot = false;
+        for (let s = 0; s < b.slices.length; s++) {
+          const sl = b.slices[s];
+          if (sl.good === goodCode || !sl.good || sl.amt === 0) { hasSlot = true; break; }
+        }
+        if (hasSlot) free += bRem;
+      }
+    }
+    return free;
+  }
+
+  findDropTarget(teamId, goodCode, fromWx, fromWy) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo) return null;
+    const list = this.containers[teamId][gInfo.storage];
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      let canFit = false, targetSlice = 0;
+      if (gInfo.storage === "STOCKPILE") {
+        for (let s = 0; s < b.slices.length; s++) {
+          const sl = b.slices[s];
+          if ((sl.good === goodCode && sl.amt < gInfo.sliceCap) || !sl.good || sl.amt === 0) {
+            canFit = true; targetSlice = s; break;
+          }
+        }
+      } else if (this.getBuildingTotal(b) < b.maxTotal) {
+        for (let s = 0; s < b.slices.length; s++) {
+          const sl = b.slices[s];
+          if (sl.good === goodCode || !sl.good || sl.amt === 0) {
+            canFit = true; targetSlice = s; break;
+          }
+        }
+      }
+      if (canFit) {
+        const d = Math.hypot((b.gx + b.w * 0.5) - fromWx, (b.gy + b.h * 0.5) - fromWy);
+        if (d < bestDist) { bestDist = d; best = { building: b, sliceIdx: targetSlice }; }
+      }
+    }
+    return best;
+  }
+
+  findPickupTarget(teamId, goodCode, minAmt, fromWx, fromWy) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo || this.getAmount(teamId, goodCode) < minAmt) return null;
+    const list = this.containers[teamId][gInfo.storage];
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      for (let s = 0; s < b.slices.length; s++) {
+        if (b.slices[s].good === goodCode && b.slices[s].amt > 0) {
+          const d = Math.hypot((b.gx + b.w * 0.5) - fromWx, (b.gy + b.h * 0.5) - fromWy);
+          if (d < bestDist) { bestDist = d; best = { building: b, sliceIdx: s }; }
+          break;
+        }
+      }
+    }
+    return best;
+  }
+
+  addGood(teamId, goodCode, amount, preferredBuilding = null) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo || amount <= 0) return 0;
+    const list = this.containers[teamId][gInfo.storage];
+    let rem = amount;
+    const ordered = preferredBuilding && list.includes(preferredBuilding)
+      ? [preferredBuilding, ...list.filter(b => b !== preferredBuilding)] : list;
+
+    for (let i = 0; i < ordered.length && rem > 0; i++) {
+      const b = ordered[i];
+      for (let s = 0; s < b.slices.length && rem > 0; s++) {
+        const sl = b.slices[s];
+        if (sl.good === goodCode) {
+          const cap = gInfo.storage === "STOCKPILE" ? (gInfo.sliceCap - sl.amt) : (b.maxTotal - this.getBuildingTotal(b));
+          if (cap > 0) { const put = Math.min(rem, cap); sl.amt += put; rem -= put; }
+        }
+      }
+    }
+    for (let i = 0; i < ordered.length && rem > 0; i++) {
+      const b = ordered[i];
+      for (let s = 0; s < b.slices.length && rem > 0; s++) {
+        const sl = b.slices[s];
+        if (!sl.good || sl.amt === 0) {
+          const cap = gInfo.storage === "STOCKPILE" ? gInfo.sliceCap : (b.maxTotal - this.getBuildingTotal(b));
+          if (cap > 0) { const put = Math.min(rem, cap); sl.good = goodCode; sl.amt = put; rem -= put; }
+        }
+      }
+    }
+    return amount - rem;
+  }
+
+  removeGood(teamId, goodCode, amount, preferredBuilding = null) {
+    const gInfo = GOODS_DB[goodCode];
+    if (!gInfo || amount <= 0 || this.getAmount(teamId, goodCode) < amount) return 0;
+    const list = this.containers[teamId][gInfo.storage];
+    const ordered = preferredBuilding && list.includes(preferredBuilding)
+      ? [preferredBuilding, ...list.filter(b => b !== preferredBuilding)] : [...list].reverse();
+    let rem = amount;
+    for (let i = 0; i < ordered.length && rem > 0; i++) {
+      const b = ordered[i];
+      for (let s = b.slices.length - 1; s >= 0 && rem > 0; s--) {
+        const sl = b.slices[s];
+        if (sl.good === goodCode && sl.amt > 0) {
+          const take = Math.min(rem, sl.amt);
+          sl.amt -= take; rem -= take;
+          if (sl.amt <= 0) { sl.amt = 0; sl.good = null; }
+        }
+      }
+    }
+    return amount - rem;
+  }
+
+  // Faz 3: Ambardaki aktif gıda türlerinden dengeli tayın düşümü ve tüketilen tür sayısını döndürür
+  consumeBalancedRations(teamId, totalNeed) {
+    if (totalNeed <= 0) return { met: true, typesEaten: 0 };
+    const totalAvail = this.getCategoryTotal(teamId, "GRANARY");
+    if (totalAvail < totalNeed) return { met: false, typesEaten: 0 };
+
+    const eatenSet = new Set();
+    let rem = totalNeed;
+    // Yuvarlak masa (round-robin) dengeli düşüm: mevcut tüm gıda çeşitlerinden sırayla 1'er düşerek çeşitlilik maksimize edilir
+    let guard = 0;
+    while (rem > 0 && guard < 1000) {
+      guard++;
+      let progressed = false;
+      for (let i = 0; i < FOOD_CODES.length && rem > 0; i++) {
+        const fc = FOOD_CODES[i];
+        if (this.getAmount(teamId, fc) > 0) {
+          this.removeGood(teamId, fc, 1);
+          eatenSet.add(fc);
+          rem--;
+          progressed = true;
+        }
+      }
+      if (!progressed) break;
+    }
+    return { met: rem === 0, typesEaten: eatenSet.size };
+  }
+}
+
+/**
+ * Faz 3 Tehlike Sistemi: Bina Yangınları (25 HP/sn + Sıçrama) ve Yeşil Veba Bulutları (-4 Popülerlik + Zehir)
+ */
+class HazardSystem {
+  constructor() {
+    this.plagueClouds = [];
+    this.nextCloudId = 1;
+    this.fireCheckTimer = 0;
+    this.plagueCheckTimer = 0;
+    this.rng = new PRNG(30309);
+  }
+
+  reset() {
+    this.plagueClouds.length = 0;
+    this.nextCloudId = 1;
+    this.fireCheckTimer = 0;
+    this.plagueCheckTimer = 0;
+  }
+
+  igniteBuilding(bObj, gameCtx, showNotice = false) {
+    if (!bObj || bObj.typeCode === "KEEP" || bObj.typeCode === "CAMPFIRE" || bObj.isBurning) return false;
+    bObj.isBurning = true;
+    bObj.fireSpreadTimer = 5.5;
+    if (showNotice && bObj.teamId === 1 && gameCtx.ui) {
+      gameCtx.ui.showToast(`YANGIN! ${bObj.def.tr} alev aldı! Su Kuyusu (Water Pot) kurun!`);
+    }
+    return true;
+  }
+
+  spawnPlagueCloud(teamId, wx, wy, z, gameCtx, showNotice = false) {
+    const cloud = {
+      id: this.nextCloudId++,
+      teamId,
+      wx, wy, z,
+      radius: 2.8,
+      cleanProgress: 0,
+      lifeTimer: 95.0,
+      targetedByWalkerId: -1
+    };
+    this.plagueClouds.push(cloud);
+    if (showNotice && gameCtx.ui) {
+      gameCtx.ui.showToast("VEBA SALGINI! Yeşil veba bulutu yayılıyor (-4 Popülerlik)! Eczacı (Apothecary) kurun!");
+    }
+    return cloud;
+  }
+
+  hasActivePlagueForTeam(teamId) {
+    for (let i = 0; i < this.plagueClouds.length; i++) {
+      const c = this.plagueClouds[i];
+      if (c.teamId === teamId) return true;
+    }
+    return false;
+  }
+
+  findBurningBuilding(teamId, fromWx, fromWy, castleSys) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < castleSys.buildings.length; i++) {
+      const b = castleSys.buildings[i];
+      if (b.teamId === teamId && b.isBurning) {
+        const d = Math.hypot((b.gx + b.w * 0.5) - fromWx, (b.gy + b.h * 0.5) - fromWy);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+    }
+    return best;
+  }
+
+  findPlagueCloudForHealer(teamId, fromWx, fromWy, walkerId) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < this.plagueClouds.length; i++) {
+      const c = this.plagueClouds[i];
+      if (c.teamId === teamId && (c.targetedByWalkerId === -1 || c.targetedByWalkerId === walkerId)) {
+        const d = Math.hypot(c.wx - fromWx, c.wy - fromWy);
+        if (d < bestDist) { bestDist = d; best = c; }
+      }
+    }
+    return best;
+  }
+
+  update(dt, gameCtx) {
+    const bList = gameCtx.castle.buildings;
+
+    // 1) Periyodik doğal yangın ve yoğun ev/lağım veba riski
+    this.fireCheckTimer += dt;
+    if (this.fireCheckTimer >= 28.0) {
+      this.fireCheckTimer = 0;
+      const hotBuildings = bList.filter(b => b.teamId === 1 && b.def.fireHazard && !b.isBurning);
+      if (hotBuildings.length >= 2 && this.rng.next() < 0.28) {
+        const pick = hotBuildings[this.rng.int(0, hotBuildings.length - 1)];
+        this.igniteBuilding(pick, gameCtx, true);
+      }
+    }
+
+    this.plagueCheckTimer += dt;
+    if (this.plagueCheckTimer >= 34.0) {
+      this.plagueCheckTimer = 0;
+      const hovels = bList.filter(b => b.teamId === 1 && (b.typeCode === "HOVEL" || b.typeCode === "CESSPIT"));
+      if (hovels.length >= 3 && this.plagueClouds.length === 0 && this.rng.next() < 0.35) {
+        const h = hovels[this.rng.int(0, hovels.length - 1)];
+        this.spawnPlagueCloud(1, h.gx + 1.0, h.gy + 1.0, h.elev, gameCtx, true);
+      }
+    }
+
+    // 2) Yanan binalar: 25 HP/sn hasar, alev partikülü ve komşu ahşap binalara sıçrama
+    const destroyed = [];
+    for (let i = 0; i < bList.length; i++) {
+      const b = bList[i];
+      if (!b.isBurning) continue;
+
+      gameCtx.particles.emitBuildingFire(b.gx, b.gy, b.elev, b.w, b.h);
+      b.hp -= 25.0 * dt;
+      b.fireSpreadTimer -= dt;
+
+      if (b.fireSpreadTimer <= 0) {
+        b.fireSpreadTimer = 6.0;
+        for (let j = 0; j < bList.length; j++) {
+          const nb = bList[j];
+          if (nb === b || nb.isBurning || !nb.def.flammable) continue;
+          const dist = Math.hypot((nb.gx + nb.w * 0.5) - (b.gx + b.w * 0.5), (nb.gy + nb.h * 0.5) - (b.gy + b.h * 0.5));
+          if (dist <= Math.max(b.w, nb.w) + 2.2 && this.rng.next() < 0.42) {
+            this.igniteBuilding(nb, gameCtx, true);
+            break;
+          }
+        }
+      }
+
+      if (b.hp <= 0) destroyed.push(b);
+    }
+
+    for (let i = 0; i < destroyed.length; i++) {
+      const b = destroyed[i];
+      gameCtx.chunkCache.addPermanentDecal(b.gx + b.w * 0.5, b.gy + b.h * 0.5, b.elev, "SCORCH_BLOOD", 18, b.id * 97);
+      gameCtx.castle.destroyBuildingInternal(gameCtx, b);
+      if (b.teamId === 1 && gameCtx.ui) {
+        gameCtx.ui.showToast(`${b.def.tr} yangında kül oldu!`);
+      }
+    }
+
+    // 3) Veba Bulutları: Yeşil miasma partikülleri ve içindeki köylülere zehir hasarı
+    for (let i = this.plagueClouds.length - 1; i >= 0; i--) {
+      const c = this.plagueClouds[i];
+      c.lifeTimer -= dt;
+      if (this.rng.next() < 0.65) {
+        gameCtx.particles.emitPlagueMiasma(c.wx, c.wy, c.z, c.radius);
+      }
+
+      const walkers = gameCtx.economy.walkers;
+      for (let wIdx = walkers.length - 1; wIdx >= 0; wIdx--) {
+        const w = walkers[wIdx];
+        if (w.isLord || w.isOx || w.role === "HEALER" || w.leavingKingdom) continue;
+        if (Math.hypot(w.wx - c.wx, w.wy - c.wy) <= c.radius) {
+          w.hp -= 4.5 * dt;
+          if (w.hp <= 0) {
+            gameCtx.economy.removePeasantFromKingdom(w, gameCtx, true);
+          }
+        }
+      }
+
+      if (c.cleanProgress >= CFG.PLAGUE_CLEAN_SEC || c.lifeTimer <= 0) {
+        this.plagueClouds.splice(i, 1);
+      }
+    }
+  }
+}
+
+class EconomyAndWalkerSystem {
+  constructor() {
+    this.stockManager = new StockpileManager();
+    this.hazards = new HazardSystem();
+    this.walkers = [];
+    this.animals = [];
+    this.campfires = {};
+    this.kingdoms = {};
+    this.nextWalkerId = 1;
+    this.nextAnimalId = 1;
+    this.rng = new PRNG(90421);
+  }
+
+  createKingdomState() {
+    return {
+      gold: 1000,
+      pop: 0,
+      maxPop: 0,
+      horses: 0,
+      popularity: 100,
+      popCycleTimer: 0,
+      migrationAccum: 0,
+      rationTier: 2,     // 2: Tam Tayın (1.0x -> 0)
+      taxTierIdx: 3,     // index 3 -> Kademe 4: Vergi Yok (0G, 0)
+      fearFactor: 0,
+      goodCount: 0,
+      badCount: 0,
+      combatMult: 1.0,
+      blessedPct: 0,
+      aleCoveragePct: 0,
+      lastReport: {
+        dRations: 0, dVariety: 0, typesEaten: 0,
+        dTax: 0, goldDelta: 0,
+        dCrowding: 0, dFear: 0,
+        dReligion: 0, prestige: 0,
+        dAle: 0, dPlague: 0, netDelta: 0
+      }
+    };
+  }
+
+  init(gameCtx) {
+    this.stockManager.reset();
+    this.hazards.reset();
+    this.walkers.length = 0;
+    this.animals.length = 0;
+    this.campfires = {};
+    this.nextWalkerId = 1;
+    this.nextAnimalId = 1;
+    this.kingdoms = { 1: this.createKingdomState(), 2: this.createKingdomState() };
+  }
+
+  recalcKingdomStructures(castleSys) {
+    for (const tId of [1, 2]) {
+      const k = this.kingdoms[tId];
+      k.maxPop = 0;
+      k.horses = 0;
+      k.goodCount = 0;
+      k.badCount = 0;
+    }
+
+    for (let i = 0; i < castleSys.buildings.length; i++) {
+      const b = castleSys.buildings[i];
+      const k = this.kingdoms[b.teamId];
+      if (!k) continue;
+      if (b.def.housing) k.maxPop += b.def.housing;
+      if (b.typeCode === "STABLES") k.horses += (b.horseCount || 0);
+      if (b.def.fearType === "GOOD") k.goodCount++;
+      else if (b.def.fearType === "BAD") k.badCount++;
+    }
+
+    for (const tId of [1, 2]) this.updateFearMetrics(tId);
+  }
+
+  updateFearMetrics(teamId) {
+    const k = this.kingdoms[teamId];
+    const denom = Math.max(1, Math.floor(k.pop / 16));
+    const rawF = Math.trunc((k.goodCount - k.badCount) / denom);
+    k.fearFactor = clamp(rawF, -5, 5);
+    k.combatMult = k.fearFactor >= 0
+      ? (1.0 + 0.05 * k.fearFactor)
+      : (1.0 - 0.05 * Math.abs(k.fearFactor));
+  }
+
+  getWorkerSpeed(w) {
+    if (w.isOx) return 2.25;
+    if (w.leavingKingdom) return 2.6;
+    const F = this.kingdoms[w.teamId]?.fearFactor || 0;
+    if (F > 0) return w.baseSpeed * (1.0 - 0.05 * F);
+    if (F < 0) return w.baseSpeed * 1.15;
+    return w.baseSpeed;
+  }
+
+  applyNegativeFearBonusYield(w, baseYield) {
+    const F = this.kingdoms[w.teamId]?.fearFactor || 0;
+    if (F >= 0) return baseYield;
+    w.fearAccum = (w.fearAccum || 0) + baseYield * 0.30 * Math.abs(F);
+    const extra = Math.floor(w.fearAccum);
+    w.fearAccum -= extra;
+    return baseYield + extra;
+  }
+
+  findGoodThingBuilding(teamId, fromWx, fromWy, castleSys) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < castleSys.buildings.length; i++) {
+      const b = castleSys.buildings[i];
+      if (b.teamId === teamId && b.def.fearType === "GOOD") {
+        const d = Math.hypot((b.gx + b.w * 0.5) - fromWx, (b.gy + b.h * 0.5) - fromWy);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+    }
+    return best;
+  }
+
+  getIdlePeasants(teamId) {
+    const out = [];
+    for (let i = 0; i < this.walkers.length; i++) {
+      const w = this.walkers[i];
+      if (w.teamId === teamId && !w.isLord && !w.isOx && !w.leavingKingdom && w.role === "PEASANT" && w.assignedBuildingId === -1) {
+        out.push(w);
+      }
+    }
+    return out;
+  }
+
+  spawnCampfirePeasants(teamId, campCenterWx, campCenterWy, elevZ, count = 8) {
+    for (let k = 0; k < count; k++) this.spawnSingleIdlePeasant(teamId, campCenterWx, campCenterWy, elevZ, k);
+  }
+
+  spawnSingleIdlePeasant(teamId, campCenterWx, campCenterWy, elevZ, slotIndex = 0) {
+    const baseAngle = ((slotIndex % 12) / 12) * Math.PI * 2 + this.rng.range(-0.1, 0.1);
+    const radius = 1.62 + (slotIndex % 3) * 0.24;
+    const wx = campCenterWx + Math.cos(baseAngle) * radius;
+    const wy = campCenterWy + Math.sin(baseAngle) * radius;
+
+    const unit = {
+      id: this.nextWalkerId++,
+      teamId,
+      isLord: false,
+      isOx: false,
+      leavingKingdom: false,
+      role: "PEASANT",
+      hp: 40,
+      wx, wy, prevWx: wx, prevWy: wy, z: elevZ,
+      homeWx: campCenterWx, homeWy: campCenterWy,
+      orbitAngle: baseAngle, orbitRadius: radius,
+      state: "IDLE",
+      animTimer: this.rng.range(0, 3),
+      assignedBuildingId: -1,
+      fsm: "CAMP_IDLE",
+      fsmTimer: 0,
+      path: null, pathIdx: 0,
+      carryGood: null, carryAmt: 0,
+      leadingCow: false,
+      fearAccum: 0,
+      blessedTimer: 0,
+      targetTileGx: -1, targetTileGy: -1,
+      targetEntityId: -1, targetBuildingId: -1,
+      baseSpeed: 2.85
+    };
+    this.walkers.push(unit);
+    this.kingdoms[teamId].pop++;
+    this.updateFearMetrics(teamId);
+    return unit;
+  }
+
+  spawnCastleLord(teamId, keepCenterWx, keepCenterWy, roofZ) {
+    this.walkers.push({
+      id: this.nextWalkerId++,
+      teamId, isLord: true, isOx: false, leavingKingdom: false,
+      role: "LORD", hp: 500,
+      wx: keepCenterWx, wy: keepCenterWy, prevWx: keepCenterWx, prevWy: keepCenterWy, z: roofZ,
+      homeWx: keepCenterWx, homeWy: keepCenterWy,
+      orbitAngle: 0, orbitRadius: 0,
+      state: "IDLE", animTimer: 0,
+      assignedBuildingId: -99, fsm: "LORD_ROOF", fsmTimer: 0,
+      path: null, pathIdx: 0, carryGood: null, carryAmt: 0, leadingCow: false,
+      fearAccum: 0, blessedTimer: 0, baseSpeed: 0
+    });
+  }
+
+  // Köylünün vebadan ölmesi veya düşük popülerlik göçüyle krallıktan koparılması
+  removePeasantFromKingdom(w, gameCtx, immediateDelete = false) {
+    if (w.isLord || w.isOx || w.leavingKingdom) return;
+    const k = this.kingdoms[w.teamId];
+
+    // Bir binada çalışıyorsa binadan kopar -> bina UNSTAFFED durumuna düşer!
+    if (w.assignedBuildingId > 0) {
+      const b = gameCtx.castle.getBuildingById(w.assignedBuildingId);
+      if (b) {
+        const idx = b.assignedWorkerIds.indexOf(w.id);
+        if (idx !== -1) b.assignedWorkerIds.splice(idx, 1);
+        b.isWorkingNow = false;
+        // OX_TETHER işçisi ayrıldıysa öküzünü de çöz
+        if (b.typeCode === "OX_TETHER") {
+          b.hasSpawnedOx = false;
+          for (let j = this.walkers.length - 1; j >= 0; j--) {
+            if (this.walkers[j].isOx && this.walkers[j].assignedBuildingId === b.id) {
+              this.walkers.splice(j, 1);
+            }
+          }
+        }
+      }
+      w.assignedBuildingId = -1;
+    }
+
+    k.pop = Math.max(0, k.pop - 1);
+    this.updateFearMetrics(w.teamId);
+
+    if (immediateDelete) {
+      const arrIdx = this.walkers.indexOf(w);
+      if (arrIdx !== -1) this.walkers.splice(arrIdx, 1);
+      return;
+    }
+
+    // Harita sınırına yürüyerek terk et
+    w.leavingKingdom = true;
+    w.role = "PEASANT";
+    w.carryGood = null;
+    w.carryAmt = 0;
+    w.leadingCow = false;
+    w.fsm = "EMIGRATING_EDGE";
+    const N = gameCtx.tileMap.size;
+    const edgeGx = w.wx < N * 0.5 ? 1 : N - 2;
+    const edgeGy = clamp(Math.floor(w.wy), 2, N - 3);
+    this.navigateWalkerTo(w, edgeGx, edgeGy, gameCtx);
+  }
+
+  emigrateOnePeasant(teamId, gameCtx) {
+    const idle = this.getIdlePeasants(teamId);
+    if (idle.length > 0) {
+      this.removePeasantFromKingdom(idle[0], gameCtx, false);
+      return;
+    }
+    // Boşta köylü yoksa rastgele aktif bir işçiyi işinden koparıp göç ettir!
+    const activeWorkers = [];
+    for (let i = 0; i < this.walkers.length; i++) {
+      const w = this.walkers[i];
+      if (w.teamId === teamId && !w.isLord && !w.isOx && !w.leavingKingdom && w.assignedBuildingId > 0) {
+        activeWorkers.push(w);
+      }
+    }
+    if (activeWorkers.length > 0) {
+      const pick = activeWorkers[this.rng.int(0, activeWorkers.length - 1)];
+      this.removePeasantFromKingdom(pick, gameCtx, false);
+    }
+  }
+
+  // Faz 3: Her 4.0 saniyede bir çalışan Ana Popülerlik, Tayın, Vergi, Korku, Din, Bira ve Veba Döngüsü
+  evaluatePopularityCycle(teamId, gameCtx) {
+    const k = this.kingdoms[teamId];
+    this.recalcKingdomStructures(gameCtx.castle);
+
+    // 1. Tayın & Gıda Çeşitliliği
+    const rTier = RATION_TIERS[k.rationTier] || RATION_TIERS[2];
+    const foodNeed = (k.pop > 0 && rTier.mult > 0) ? Math.ceil(k.pop * rTier.mult * 0.15) : 0;
+    let dRations = rTier.popDelta;
+    let typesEaten = 0;
+
+    if (rTier.mult === 0) {
+      dRations = -8;
+    } else if (foodNeed > 0) {
+      const res = this.stockManager.consumeBalancedRations(teamId, foodNeed);
+      if (!res.met) {
+        // Ambar boş veya yetersizse otomatik o döngü Yok (-8) uygulanır
+        dRations = -8;
+        typesEaten = 0;
+      } else {
+        typesEaten = res.typesEaten;
+      }
+    }
+    const dVariety = typesEaten >= 4 ? 3 : (typesEaten === 3 ? 2 : (typesEaten === 2 ? 1 : 0));
+
+    // 2. Vergi & Rüşvet (10 Kademe)
+    let tTier = TAX_TIERS[k.taxTierIdx] || TAX_TIERS[3];
+    let goldDelta = Math.floor(k.pop * tTier.rate);
+    if (goldDelta < 0 && k.gold + goldDelta < 0) {
+      // Altın rüşvet ödemeye yetmiyorsa otomatik Kademe 4 (Vergi Yok, index 3)'e düşer
+      k.taxTierIdx = 3;
+      tTier = TAX_TIERS[3];
+      goldDelta = 0;
+      if (teamId === 1 && gameCtx.ui) {
+        gameCtx.ui.showToast("Hazine rüşvet ödemeye yetmiyor! Vergiler 'Vergi Yok' kademesine çekildi.");
+      }
+    }
+    k.gold += goldDelta;
+    const dTax = tTier.popDelta;
+
+    // 3. Aşırı Kalabalık
+    const dCrowding = k.pop > k.maxPop ? -4 : 0;
+
+    // 4. Korku Faktörü
+    const dFear = k.fearFactor;
+
+    // 5. Din (% Kutsanmış Köylü Oranı + CHURCH/CATHEDRAL Prestij Bonusu)
+    let blessedCount = 0;
+    let citizenCount = 0;
+    for (let i = 0; i < this.walkers.length; i++) {
+      const w = this.walkers[i];
+      if (w.teamId === teamId && !w.isLord && !w.isOx && !w.leavingKingdom) {
+        citizenCount++;
+        if (w.blessedTimer > 0) blessedCount++;
+      }
+    }
+    const blessRatio = citizenCount > 0 ? (blessedCount / citizenCount) : 0;
+    k.blessedPct = Math.round(blessRatio * 100);
+    let blessBonus = 0;
+    if (blessRatio >= 0.75) blessBonus = 6;
+    else if (blessRatio >= 0.50) blessBonus = 4;
+    else if (blessRatio >= 0.25) blessBonus = 2;
+
+    let prestige = 0;
+    let activeInns = 0;
+    for (let i = 0; i < gameCtx.castle.buildings.length; i++) {
+      const b = gameCtx.castle.buildings[i];
+      if (b.teamId !== teamId) continue;
+      if (b.typeCode === "CHURCH") prestige = Math.max(prestige, 1);
+      if (b.typeCode === "CATHEDRAL") prestige += 2;
+      if (b.typeCode === "INN" && (b.aleServicePts || 0) > 0) activeInns++;
+    }
+    // Prestij tek katedral/kilise kurulumlarına göre toplanır (max makul tavan yok, her biri bina tanımındaki bonusu verir)
+    prestige = 0;
+    for (let i = 0; i < gameCtx.castle.buildings.length; i++) {
+      const b = gameCtx.castle.buildings[i];
+      if (b.teamId === teamId && b.def.prestigeBonus) prestige += b.def.prestigeBonus;
+    }
+    const dReligion = blessBonus + prestige;
+
+    // 6. Bira / Han Kapsamı (Aktif fıçılı her INN 30 nüfusu kapsar)
+    const aleRatio = k.pop > 0 ? Math.min(1.0, (activeInns * 30) / Math.max(1, k.pop)) : 0;
+    k.aleCoveragePct = Math.round(aleRatio * 100);
+    let dAle = 0;
+    if (aleRatio >= 1.0) dAle = 8;
+    else if (aleRatio >= 0.75) dAle = 6;
+    else if (aleRatio >= 0.50) dAle = 4;
+    else if (aleRatio >= 0.25) dAle = 2;
+
+    // 7. Veba Cezası
+    const dPlague = this.hazards.hasActivePlagueForTeam(teamId) ? -4 : 0;
+
+    // Net Değişim
+    const netDelta = dRations + dVariety + dTax + dCrowding + dFear + dReligion + dAle + dPlague;
+    k.popularity = clamp(k.popularity + netDelta, 0, 100);
+
+    k.lastReport = {
+      dRations, dVariety, typesEaten,
+      dTax, goldDelta,
+      dCrowding, dFear,
+      dReligion, prestige,
+      dAle, dPlague, netDelta
+    };
+  }
+
+  updatePopularityAndMigration(dt, gameCtx) {
+    for (const teamId of [1, 2]) {
+      const k = this.kingdoms[teamId];
+      const cf = this.campfires[teamId];
+      if (!cf) continue;
+
+      k.popCycleTimer += dt;
+      if (k.popCycleTimer >= CFG.POP_CYCLE_SEC) {
+        k.popCycleTimer -= CFG.POP_CYCLE_SEC;
+        this.evaluatePopularityCycle(teamId, gameCtx);
+      }
+
+      const P = k.popularity;
+      const idleCount = this.getIdlePeasants(teamId).length;
+
+      // Doğum: P > 50, currentPop < maxHousing ve idlePeasants < 24
+      if (P > 50 && k.pop < k.maxPop && idleCount < 24) {
+        const birthRate = 0.08 + ((P - 50) / 50) * 0.42;
+        k.migrationAccum = Math.max(0, k.migrationAccum) + birthRate * dt;
+        while (k.migrationAccum >= 1.0 && k.pop < k.maxPop) {
+          k.migrationAccum -= 1.0;
+          this.spawnSingleIdlePeasant(teamId, cf.wx, cf.wy, cf.z, k.pop);
+        }
+      }
+      // Göç: P < 50 ve currentPop > 0
+      else if (P < 50 && k.pop > 0) {
+        const leaveRate = 0.10 + ((50 - P) / 50) * 0.55;
+        k.migrationAccum = Math.min(0, k.migrationAccum) - leaveRate * dt;
+        while (k.migrationAccum <= -1.0 && k.pop > 0) {
+          k.migrationAccum += 1.0;
+          this.emigrateOnePeasant(teamId, gameCtx);
+        }
+      } else {
+        k.migrationAccum = 0;
+      }
+    }
+  }
+
+  spawnWildGazelleHerds(tileMap) {
+    let spawned = 0, attempts = 0;
+    while (spawned < 16 && attempts < 700) {
+      attempts++;
+      const gx = this.rng.int(12, tileMap.size - 13), gy = this.rng.int(12, tileMap.size - 13);
+      const idx = tileMap.idx(gx, gy);
+      const b = tileMap.biome[idx];
+      if ((b === BIOME.OASIS_GRASS || b === BIOME.DESERT_SAND) && tileMap.isTileWalkable(gx, gy)) {
+        this.animals.push({
+          id: this.nextAnimalId++, kind: "GAZELLE", ownerBuildingId: -1, teamId: 0,
+          wx: gx + 0.5, wy: gy + 0.5, prevWx: gx + 0.5, prevWy: gy + 0.5, z: tileMap.elevation[idx],
+          homeWx: gx + 0.5, homeWy: gy + 0.5, wanderRadius: 6.5,
+          destWx: gx + 0.5, destWy: gy + 0.5, waitTimer: this.rng.range(0.5, 3.0),
+          animTimer: this.rng.range(0, 2), alive: true, reservedByWalkerId: -1
+        });
+        spawned++;
+      }
+    }
+  }
+
+  releaseWorkersOfBuilding(bObj, gameCtx) {
+    const cf = this.campfires[bObj.teamId];
+    for (let i = this.walkers.length - 1; i >= 0; i--) {
+      const w = this.walkers[i];
+      if (w.assignedBuildingId === bObj.id) {
+        if (w.isOx) { this.walkers.splice(i, 1); continue; }
+        w.assignedBuildingId = -1;
+        w.role = "PEASANT";
+        w.carryGood = null; w.carryAmt = 0; w.leadingCow = false;
+        w.fsm = "RETURN_CAMP";
+        if (cf) {
+          w.homeWx = cf.wx; w.homeWy = cf.wy;
+          this.navigateWalkerTo(w, Math.floor(cf.wx), Math.floor(cf.wy), gameCtx);
+        }
+      }
+    }
+    for (let i = this.animals.length - 1; i >= 0; i--) {
+      if (this.animals[i].ownerBuildingId === bObj.id) this.animals.splice(i, 1);
+    }
+    this.recalcKingdomStructures(gameCtx.castle);
+  }
+
+  getBuildingAccessTile(bObj, tileMap) {
+    for (let pad = 1; pad <= 2; pad++) {
+      for (let dx = -pad; dx < bObj.w + pad; dx++) {
+        const c1 = { gx: bObj.gx + dx, gy: bObj.gy + bObj.h - 1 + pad };
+        const c2 = { gx: bObj.gx + dx, gy: bObj.gy - pad };
+        if (tileMap.isTileWalkable(c1.gx, c1.gy)) return c1;
+        if (tileMap.isTileWalkable(c2.gx, c2.gy)) return c2;
+      }
+      for (let dy = -pad; dy < bObj.h + pad; dy++) {
+        const c1 = { gx: bObj.gx + bObj.w - 1 + pad, gy: bObj.gy + dy };
+        const c2 = { gx: bObj.gx - pad, gy: bObj.gy + dy };
+        if (tileMap.isTileWalkable(c1.gx, c1.gy)) return c1;
+        if (tileMap.isTileWalkable(c2.gx, c2.gy)) return c2;
+      }
+    }
+    return { gx: clamp(bObj.gx, 0, tileMap.size - 1), gy: clamp(bObj.gy + bObj.h, 0, tileMap.size - 1) };
+  }
+
+  navigateWalkerTo(walker, destGx, destGy, gameCtx) {
+    const sx = clamp(Math.floor(walker.wx), 0, gameCtx.tileMap.size - 1);
+    const sy = clamp(Math.floor(walker.wy), 0, gameCtx.tileMap.size - 1);
+    const gx = clamp(destGx | 0, 0, gameCtx.tileMap.size - 1);
+    const gy = clamp(destGy | 0, 0, gameCtx.tileMap.size - 1);
+    walker.path = gameCtx.navCombat.findPath(sx, sy, gx, gy, 0, { allowGoalAdjacent: true });
+    walker.pathIdx = 0;
+    return walker.path && walker.path.length > 0;
+  }
+
+  stepWalkerMovement(w, dt, tileMap) {
+    if (!w.path || w.pathIdx >= w.path.length) {
+      w.state = "IDLE";
+      return true;
+    }
+    w.state = "WALK";
+    const node = w.path[w.pathIdx];
+    const tx = node.gx + 0.5, ty = node.gy + 0.5;
+    const dx = tx - w.wx, dy = ty - w.wy;
+    const dist = Math.hypot(dx, dy);
+    const step = this.getWorkerSpeed(w) * dt;
+
+    if (dist <= step + 0.02) {
+      w.wx = tx; w.wy = ty; w.pathIdx++;
+    } else {
+      w.wx += (dx / dist) * step;
+      w.wy += (dy / dist) * step;
+    }
+    const igx = clamp(Math.floor(w.wx), 0, tileMap.size - 1);
+    const igy = clamp(Math.floor(w.wy), 0, tileMap.size - 1);
+    w.z = tileMap.elevation[igy * tileMap.size + igx];
+    return w.pathIdx >= w.path.length;
+  }
+
+  tryAssignWorkersToBuildings(gameCtx) {
+    const bList = gameCtx.castle.buildings;
+    for (let i = 0; i < bList.length; i++) {
+      const b = bList[i];
+      const req = b.def.workers || 0;
+      if (req <= 0 || b.assignedWorkerIds.length >= req) continue;
+
+      const idleList = this.getIdlePeasants(b.teamId);
+      while (b.assignedWorkerIds.length < req && idleList.length > 0) {
+        const peasant = idleList.shift();
+        peasant.assignedBuildingId = b.id;
+        peasant.role = b.def.jobRole || "ARTISAN";
+        peasant.fsm = "GO_HOME_BLDG";
+        peasant.carryGood = null;
+        peasant.carryAmt = 0;
+        b.assignedWorkerIds.push(peasant.id);
+
+        const acc = this.getBuildingAccessTile(b, gameCtx.tileMap);
+        this.navigateWalkerTo(peasant, acc.gx, acc.gy, gameCtx);
+
+        if (b.typeCode === "OX_TETHER" && !b.hasSpawnedOx) {
+          b.hasSpawnedOx = true;
+          this.walkers.push({
+            id: this.nextWalkerId++, teamId: b.teamId, isLord: false, isOx: true, leavingKingdom: false,
+            role: "OX", hp: 80,
+            wx: acc.gx + 0.5, wy: acc.gy + 0.5, prevWx: acc.gx + 0.5, prevWy: acc.gy + 0.5, z: b.elev,
+            homeWx: acc.gx + 0.5, homeWy: acc.gy + 0.5,
+            state: "IDLE", animTimer: 0, assignedBuildingId: b.id,
+            fsm: "OX_IDLE", fsmTimer: 0.4, path: null, pathIdx: 0,
+            carryGood: null, carryAmt: 0, leadingCow: false,
+            fearAccum: 0, blessedTimer: 0, targetBuildingId: -1, baseSpeed: 2.25
+          });
+        }
+      }
+    }
+  }
+
+  findNearestDatePalm(fromWx, fromWy, tileMap, maxRadius = 52) {
+    const cgx = Math.floor(fromWx), cgy = Math.floor(fromWy);
+    let bestGx = -1, bestGy = -1, bestDist = Infinity;
+    const x0 = Math.max(1, cgx - maxRadius), x1 = Math.min(tileMap.size - 2, cgx + maxRadius);
+    const y0 = Math.max(1, cgy - maxRadius), y1 = Math.min(tileMap.size - 2, cgy + maxRadius);
+    for (let gy = y0; gy <= y1; gy++) {
+      const row = gy * tileMap.size;
+      for (let gx = x0; gx <= x1; gx++) {
+        const idx = row + gx;
+        if (tileMap.biome[idx] === BIOME.DATE_PALM && tileMap.resourceAmt[idx] > 0 && (tileMap.flags[idx] & TILE_FLAG.STUMP) === 0) {
+          const d = Math.hypot(gx - fromWx, gy - fromWy);
+          if (d < bestDist) { bestDist = d; bestGx = gx; bestGy = gy; }
+        }
+      }
+    }
+    return bestGx >= 0 ? { gx: bestGx, gy: bestGy } : null;
+  }
+
+  findNearestGazelle(fromWx, fromWy, walkerId) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < this.animals.length; i++) {
+      const a = this.animals[i];
+      if (a.kind === "GAZELLE" && a.alive && (a.reservedByWalkerId === -1 || a.reservedByWalkerId === walkerId)) {
+        const d = Math.hypot(a.wx - fromWx, a.wy - fromWy);
+        if (d < bestDist) { bestDist = d; best = a; }
+      }
+    }
+    return best;
+  }
+
+  findQuarryWithStone(teamId, fromWx, fromWy, castleSys) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < castleSys.buildings.length; i++) {
+      const b = castleSys.buildings[i];
+      if (b.teamId === teamId && b.typeCode === "STONE_QUARRY" && b.frontPileStone > 0) {
+        const d = Math.hypot((b.gx + 1.5) - fromWx, (b.gy + 1.5) - fromWy);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+    }
+    return best;
+  }
+
+  findDairyFarmWithCow(teamId, fromWx, fromWy, castleSys) {
+    let best = null, bestDist = Infinity;
+    for (let i = 0; i < castleSys.buildings.length; i++) {
+      const b = castleSys.buildings[i];
+      if (b.teamId === teamId && b.typeCode === "DAIRY_FARM" && b.cowCount >= 1) {
+        const d = Math.hypot((b.gx + 2) - fromWx, (b.gy + 2) - fromWy);
+        if (d < bestDist) { bestDist = d; best = b; }
+      }
+    }
+    return best;
+  }
+
+  removeOneCowVisualFromFarm(farmBldg) {
+    for (let i = this.animals.length - 1; i >= 0; i--) {
+      if (this.animals[i].kind === "COW" && this.animals[i].ownerBuildingId === farmBldg.id) {
+        this.animals.splice(i, 1);
+        farmBldg.cowCount = Math.max(0, farmBldg.cowCount - 1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  updateBuildingProcesses(dt, gameCtx) {
+    const bList = gameCtx.castle.buildings;
+    for (let i = 0; i < bList.length; i++) {
+      const b = bList[i];
+      if (b.typeCode === "MILL") b.sailAngle = (b.sailAngle || 0) + dt * (b.assignedWorkerIds.length > 0 ? 1.85 : 0.45);
+      if ((b.typeCode === "BAKERY" || b.typeCode === "BLACKSMITH" || b.typeCode === "ARMOURER" || b.typeCode === "BREWERY") && b.isWorkingNow) {
+        if (this.rng.next() < 0.35) gameCtx.particles.emitChimneySmoke(b.gx + 0.6, b.gy + 0.6, b.elev + 2.8);
+      }
+      if (b.typeCode === "APPLE_ORCHARD" || b.typeCode === "WHEAT_FARM" || b.typeCode === "HOPS_FARM") {
+        if (b.assignedWorkerIds.length > 0 && b.cropGrowth < 1.0) b.cropGrowth = Math.min(1.0, b.cropGrowth + dt * 0.085);
+      }
+      if (b.typeCode === "DAIRY_FARM" && b.cowCount < 3) {
+        b.cowSpawnTimer += dt;
+        if (b.cowSpawnTimer >= 8.0) {
+          b.cowSpawnTimer = 0; b.cowCount++;
+          const cx = b.gx + 2.2 + this.rng.range(-0.9, 0.9), cy = b.gy + 2.2 + this.rng.range(-0.9, 0.9);
+          this.animals.push({
+            id: this.nextAnimalId++, kind: "COW", ownerBuildingId: b.id, teamId: b.teamId,
+            wx: cx, wy: cy, prevWx: cx, prevWy: cy, z: b.elev,
+            homeWx: b.gx + 2.2, homeWy: b.gy + 2.3, wanderRadius: 1.35,
+            destWx: cx, destWy: cy, waitTimer: 1.5, animTimer: 0, alive: true, reservedByWalkerId: -1
+          });
+        }
+      }
+      if (b.typeCode === "STABLES" && b.horseCount < 4) {
+        b.horseSpawnTimer += dt;
+        if (b.horseSpawnTimer >= 9.0) {
+          b.horseSpawnTimer = 0; b.horseCount++;
+          const hx = b.gx + 1.5 + this.rng.range(-0.8, 0.8), hy = b.gy + 2.0 + this.rng.range(-0.5, 0.5);
+          this.animals.push({
+            id: this.nextAnimalId++, kind: "HORSE", ownerBuildingId: b.id, teamId: b.teamId,
+            wx: hx, wy: hy, prevWx: hx, prevWy: hy, z: b.elev,
+            homeWx: b.gx + 1.5, homeWy: b.gy + 2.05, wanderRadius: 0.95,
+            destWx: hx, destWy: hy, waitTimer: 2.0, animTimer: 0, alive: true, reservedByWalkerId: -1
+          });
+          this.recalcKingdomStructures(gameCtx.castle);
+        }
+      }
+      if (b.typeCode === "INN" && b.aleServicePts > 0) {
+        b.aleServicePts = Math.max(0, b.aleServicePts - dt * 1.45);
+      }
+    }
+  }
+
+  updateWalkerFSM(w, dt, gameCtx) {
+    const tm = gameCtx.tileMap;
+    const sm = this.stockManager;
+
+    if (w.blessedTimer > 0) w.blessedTimer = Math.max(0, w.blessedTimer - dt);
+    if (w.isLord) return;
+
+    // Göç eden köylü harita kenarına ulaştığında silinir
+    if (w.leavingKingdom) {
+      if (this.stepWalkerMovement(w, dt, tm)) {
+        w.toRemove = true;
+      }
+      return;
+    }
+
+    // Boşta Kamp Ateşi Köylüsü
+    if (w.assignedBuildingId === -1) {
+      if (w.fsm === "RETURN_CAMP") {
+        if (this.stepWalkerMovement(w, dt, tm)) w.fsm = "CAMP_IDLE";
+        return;
+      }
+      const slot = Math.floor((w.animTimer + w.id * 1.1) / 3.8) % 5;
+      if (slot === 1) {
+        w.state = "WALK";
+        w.orbitAngle += dt * 0.38 * (w.id % 2 === 0 ? 1 : -1);
+        w.wx = w.homeWx + Math.cos(w.orbitAngle) * w.orbitRadius;
+        w.wy = w.homeWy + Math.sin(w.orbitAngle) * w.orbitRadius;
+      } else {
+        w.state = "IDLE";
+      }
+      return;
+    }
+
+    const b = gameCtx.castle.getBuildingById(w.assignedBuildingId);
+    if (!b) { w.assignedBuildingId = -1; w.role = "PEASANT"; return; }
+
+    // ÖKÜZ (OX_TETHER)
+    if (w.isOx) {
+      if (w.fsm === "OX_IDLE") {
+        w.fsmTimer -= dt;
+        if (w.fsmTimer <= 0) {
+          const q = this.findQuarryWithStone(w.teamId, w.wx, w.wy, gameCtx.castle);
+          if (q && sm.hasSpaceFor(w.teamId, "STONE", 1)) {
+            w.targetBuildingId = q.id;
+            const qAcc = this.getBuildingAccessTile(q, tm);
+            this.navigateWalkerTo(w, qAcc.gx, qAcc.gy, gameCtx);
+            w.fsm = "OX_TO_QUARRY";
+          } else { w.fsmTimer = 1.2; }
+        }
+      } else if (w.fsm === "OX_TO_QUARRY") {
+        if (this.stepWalkerMovement(w, dt, tm)) {
+          const q = gameCtx.castle.getBuildingById(w.targetBuildingId);
+          if (q && q.frontPileStone > 0) {
+            const take = Math.min(8, q.frontPileStone, sm.getFreeSpaceFor(w.teamId, "STONE"));
+            if (take > 0) {
+              q.frontPileStone -= take;
+              w.carryGood = "STONE"; w.carryAmt = take;
+              const drop = sm.findDropTarget(w.teamId, "STONE", w.wx, w.wy);
+              if (drop) {
+                w.targetBuildingId = drop.building.id;
+                const sAcc = this.getBuildingAccessTile(drop.building, tm);
+                this.navigateWalkerTo(w, sAcc.gx, sAcc.gy, gameCtx);
+                w.fsm = "OX_TO_STOCKPILE";
+                return;
+              }
+            }
+          }
+          const hAcc = this.getBuildingAccessTile(b, tm);
+          this.navigateWalkerTo(w, hAcc.gx, hAcc.gy, gameCtx);
+          w.fsm = "OX_RETURN_TETHER";
+        }
+      } else if (w.fsm === "OX_TO_STOCKPILE") {
+        if (this.stepWalkerMovement(w, dt, tm)) {
+          const pref = gameCtx.castle.getBuildingById(w.targetBuildingId);
+          w.carryAmt -= sm.addGood(w.teamId, "STONE", w.carryAmt, pref);
+          if (w.carryAmt <= 0) w.carryGood = null;
+          const hAcc = this.getBuildingAccessTile(b, tm);
+          this.navigateWalkerTo(w, hAcc.gx, hAcc.gy, gameCtx);
+          w.fsm = "OX_RETURN_TETHER";
+        }
+      } else if (w.fsm === "OX_RETURN_TETHER") {
+        if (this.stepWalkerMovement(w, dt, tm)) { w.fsm = "OX_IDLE"; w.fsmTimer = 0.6; }
+      }
+      return;
+    }
+
+    // FAZ 3 ÖZEL MESLEK 1: GEZGİN RAHİP (PRIEST - CHAPEL / CHURCH / CATHEDRAL)
+    if (w.role === "PRIEST") {
+      // Her adımda R = 3.5 karo çevresindeki dost köylüleri 120 sn kutsar
+      for (let i = 0; i < this.walkers.length; i++) {
+        const other = this.walkers[i];
+        if (other.teamId === w.teamId && !other.isLord && !other.isOx && !other.leavingKingdom) {
+          if (Math.hypot(other.wx - w.wx, other.wy - w.wy) <= CFG.PRIEST_BLESS_RADIUS) {
+            other.blessedTimer = CFG.PRIEST_BLESS_SEC;
+          }
+        }
+      }
+
+      if (w.fsm === "GO_HOME_BLDG" || w.fsm === "PRIEST_PATROL") {
+        if (this.stepWalkerMovement(w, dt, tm)) {
+          w.fsm = "PRIEST_BLESS_PAUSE";
+          w.fsmTimer = 1.6;
+        }
+      } else if (w.fsm === "PRIEST_BLESS_PAUSE") {
+        w.state = "WORK";
+        w.fsmTimer -= dt;
+        if (w.fsmTimer <= 0) {
+          // Kutsanmamış bir köylünün veya rastgele dost binanın yanına yürü
+          let destGx = b.gx, destGy = b.gy + b.h;
+          const unblessed = this.walkers.filter(u => u.teamId === w.teamId && !u.isLord && !u.isOx && u.blessedTimer < 40);
+          if (unblessed.length > 0) {
+            const pick = unblessed[this.rng.int(0, unblessed.length - 1)];
+            destGx = Math.floor(pick.wx); destGy = Math.floor(pick.wy);
+          } else {
+            const cf = this.campfires[w.teamId];
+            if (cf) { destGx = Math.floor(cf.wx + this.rng.range(-4, 4)); destGy = Math.floor(cf.wy + this.rng.range(-4, 4)); }
+          }
+          this.navigateWalkerTo(w, destGx, destGy, gameCtx);
+          w.fsm = "PRIEST_PATROL";
+        }
+      } else {
+        w.fsm = "PRIEST_BLESS_PAUSE"; w.fsmTimer = 0.5;
+      }
+      return;
+    }
+
+    // FAZ 3 ÖZEL MESLEK 2: SU KUYUSU İTFAİYECİSİ (FIREFIGHTER - WATER_POT)
+    if (w.role === "FIREFIGHTER") {
+      if (w.fsm === "GO_HOME_BLDG") {
+        if (this.stepWalkerMovement(w, dt, tm)) { w.fsm = "FF_READY"; w.fsmTimer = 0.4; }
+      } else if (w.fsm === "FF_READY") {
+        w.fsmTimer -= dt;
+        if (w.fsmTimer <= 0) {
+          const fireBldg = this.hazards.findBurningBuilding(w.teamId, w.wx, w.wy, gameCtx.castle);
+          if (fireBldg) {
+            w.targetBuildingId = fireBldg.id;
+            const fAcc = this.getBuildingAccessTile(fireBldg, tm);
+            this.navigateWalkerTo(w, fAcc.gx, fAcc.gy, gameCtx);
+            w.fsm = "FF_RUN_TO_FIRE";
+          } else {
+            w.fsmTimer = 0.8;
+          }
+        }
+      } else if (w.fsm === "FF_RUN_TO_FIRE") {
+        if (this.stepWalkerMovement(w, dt, tm)) {
+          w.fsm = "FF_DOUSING";
+          w.fsmTimer = 1.4;
+        }
+      } else if (w.fsm === "FF_DOUSING") {
+        w.state = "WORK";
+        w.fsmTimer -= dt;
+        const fireBldg = gameCtx.castle.getBuildingById(w.targetBuildingId);
+        if (fireBldg && fireBldg.isBurning) {
+          if (this.rng.next() < 0.5) gameCtx.particles.emitWaterSplash(fireBldg.gx + fireBldg.w * 0.5, fireBldg.gy + fireBldg.h * 0.5, fireBldg.elev);
+          if (w.fsmTimer <= 0) {
+            fireBldg.isBurning = false;
+            gameCtx.particles.emitWaterSplash(fireBldg.gx + fireBldg.w * 0.5, fireBldg.gy + fireBldg.h * 0.5, fireBldg.elev);
+            const acc = this.getBuildingAccessTile(b, tm);
+            this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+            w.fsm = "GO_HOME_BLDG";
+          }
+        } else {
+          const acc = this.getBuildingAccessTile(b, tm);
+          this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+          w.fsm = "GO_HOME_BLDG";
+        }
+      }
+      return;
+    }
+
+    // FAZ 3 ÖZEL MESLEK 3: ECZACI ŞİFACISI (HEALER - APOTHECARY)
+    if (w.role === "HEALER") {
+      if (w.fsm === "GO_HOME_BLDG") {
+        if (this.stepWalkerMovement(w, dt, tm)) { w.fsm = "HEALER_READY"; w.fsmTimer = 0.4; }
+      } else if (w.fsm === "HEALER_READY") {
+        w.fsmTimer -= dt;
+        if (w.fsmTimer <= 0) {
+          const cloud = this.hazards.findPlagueCloudForHealer(w.teamId, w.wx, w.wy, w.id);
+          if (cloud) {
+            cloud.targetedByWalkerId = w.id;
+            w.targetEntityId = cloud.id;
+            this.navigateWalkerTo(w, Math.floor(cloud.wx), Math.floor(cloud.wy), gameCtx);
+            w.fsm = "HEALER_TO_PLAGUE";
+          } else {
+            w.fsmTimer = 0.9;
+          }
+        }
+      } else if (w.fsm === "HEALER_TO_PLAGUE") {
+        if (this.stepWalkerMovement(w, dt, tm)) {
+          w.fsm = "HEALER_FUMIGATING";
+        }
+      } else if (w.fsm === "HEALER_FUMIGATING") {
+        w.state = "WORK";
+        const cloud = this.hazards.plagueClouds.find(c => c.id === w.targetEntityId);
+        if (cloud) {
+          cloud.cleanProgress += dt;
+          gameCtx.particles.emitRemedySteam(cloud.wx, cloud.wy, cloud.z);
+        } else {
+          const acc = this.getBuildingAccessTile(b, tm);
+          this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+          w.fsm = "GO_HOME_BLDG";
+        }
+      }
+      return;
+    }
+
+    // Pozitif Korku Faktörü (F > 0): Teslimat dönüşü İyi Şeyler bahçesinde 1.8 * F sn dinlenme!
+    if (w.fsm === "GO_GARDEN_REST") {
+      if (this.stepWalkerMovement(w, dt, tm)) {
+        const F = Math.max(1, this.kingdoms[w.teamId]?.fearFactor || 1);
+        w.fsm = "GARDEN_RESTING";
+        w.fsmTimer = 1.8 * F;
+      }
+      return;
+    }
+    if (w.fsm === "GARDEN_RESTING") {
+      w.state = "IDLE";
+      w.fsmTimer -= dt;
+      if (w.fsmTimer <= 0) {
+        const acc = this.getBuildingAccessTile(b, tm);
+        this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+        w.fsm = "GO_HOME_BLDG";
+      }
+      return;
+    }
+
+    // STANDART İŞÇİ ORTAK TESLİMAT VE GİRDİ ADIMLARI
+    if (w.fsm === "GO_HOME_BLDG") {
+      if (this.stepWalkerMovement(w, dt, tm)) { w.fsm = "AT_BLDG_DECIDE"; w.fsmTimer = 0.3; }
+      return;
+    }
+
+    if (w.fsm === "DELIVER_TO_STORAGE") {
+      if (this.stepWalkerMovement(w, dt, tm)) {
+        if (w.carryGood && w.carryAmt > 0) {
+          const pref = gameCtx.castle.getBuildingById(w.targetBuildingId);
+          sm.addGood(w.teamId, w.carryGood, w.carryAmt, pref);
+          w.carryGood = null; w.carryAmt = 0;
+        }
+        // F > 0 ise işçiler teslimat dönüşü en yakın İyi Şeyler (GARDEN/MAYPOLE vb.) yapısında mola verir
+        const F = this.kingdoms[w.teamId]?.fearFactor || 0;
+        if (F > 0) {
+          const garden = this.findGoodThingBuilding(w.teamId, w.wx, w.wy, gameCtx.castle);
+          if (garden) {
+            const gAcc = garden.def.passable
+              ? { gx: garden.gx, gy: garden.gy }
+              : this.getBuildingAccessTile(garden, tm);
+            this.navigateWalkerTo(w, gAcc.gx, gAcc.gy, gameCtx);
+            w.fsm = "GO_GARDEN_REST";
+            return;
+          }
+        }
+        const acc = this.getBuildingAccessTile(b, tm);
+        this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+        w.fsm = "GO_HOME_BLDG";
+      }
+      return;
+    }
+
+    if (w.fsm === "FETCH_INPUT_FROM_STORAGE") {
+      if (this.stepWalkerMovement(w, dt, tm)) {
+        const pref = gameCtx.castle.getBuildingById(w.targetBuildingId);
+        const taken = sm.removeGood(w.teamId, w.expectedGood, w.expectedAmt, pref);
+        if (taken >= w.expectedAmt) { w.carryGood = w.expectedGood; w.carryAmt = taken; }
+        const acc = this.getBuildingAccessTile(b, tm);
+        this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+        w.fsm = taken >= w.expectedAmt ? "RETURN_WITH_INPUT" : "GO_HOME_BLDG";
+      }
+      return;
+    }
+
+    if (w.fsm === "RETURN_WITH_INPUT") {
+      if (this.stepWalkerMovement(w, dt, tm)) {
+        w.carryGood = null; w.carryAmt = 0; w.leadingCow = false;
+        w.fsm = "CRAFTING_WORK";
+        w.fsmTimer = b.typeCode === "MILL" ? 2.6 : 3.3;
+        b.isWorkingNow = true;
+      }
+      return;
+    }
+
+    if (w.fsm === "CRAFTING_WORK") {
+      w.state = "WORK";
+      w.fsmTimer -= dt;
+      if (w.fsmTimer <= 0) {
+        b.isWorkingNow = false;
+        if (b.typeCode === "INN") {
+          b.aleServicePts = Math.min(200, (b.aleServicePts || 0) + 100);
+          w.fsm = "AT_BLDG_DECIDE"; w.fsmTimer = 1.0;
+          return;
+        }
+        const outGood = w.produceGood;
+        // Negatif Korku Faktörü (F < 0): %30 .. %150 ekstra mal/silah üretimi ve fiziksel teslimat!
+        const finalOutAmt = this.applyNegativeFearBonusYield(w, w.produceAmt);
+        const drop = sm.findDropTarget(w.teamId, outGood, w.wx, w.wy);
+        if (drop) {
+          w.carryGood = outGood;
+          w.carryAmt = finalOutAmt;
+          w.targetBuildingId = drop.building.id;
+          const dAcc = this.getBuildingAccessTile(drop.building, tm);
+          this.navigateWalkerTo(w, dAcc.gx, dAcc.gy, gameCtx);
+          w.fsm = "DELIVER_TO_STORAGE";
+        } else {
+          w.fsm = "AT_BLDG_DECIDE"; w.fsmTimer = 1.5;
+        }
+      }
+      return;
+    }
+
+    // BİNA TİPİNE ÖZEL GÖREVLER
+    switch (b.typeCode) {
+      case "WOODCUTTER_HUT": {
+        if (w.fsm === "AT_BLDG_DECIDE") {
+          w.fsmTimer -= dt;
+          if (w.fsmTimer <= 0) {
+            if (!sm.hasSpaceFor(w.teamId, "WOOD", 3)) { w.fsmTimer = 1.5; break; }
+            const tree = this.findNearestDatePalm(w.wx, w.wy, tm);
+            if (tree) {
+              w.targetTileGx = tree.gx; w.targetTileGy = tree.gy;
+              this.navigateWalkerTo(w, tree.gx, tree.gy, gameCtx);
+              w.fsm = "WC_TO_TREE";
+            } else { w.fsmTimer = 2.0; }
+          }
+        } else if (w.fsm === "WC_TO_TREE") {
+          if (this.stepWalkerMovement(w, dt, tm)) { w.fsm = "WC_CHOPPING"; w.fsmTimer = 2.3; }
+        } else if (w.fsm === "WC_CHOPPING") {
+          w.state = "WORK"; w.fsmTimer -= dt;
+          if (this.rng.next() < 0.25) gameCtx.particles.emitWorkChips(w.wx, w.wy, w.z, 186, 142, 78);
+          if (w.fsmTimer <= 0) {
+            const tidx = tm.idx(w.targetTileGx, w.targetTileGy);
+            if (tm.biome[tidx] === BIOME.DATE_PALM) {
+              tm.flags[tidx] |= TILE_FLAG.STUMP;
+              tm.resourceAmt[tidx] = 0;
+              tm.regrowTimer[tidx] = CFG.TREE_REGROW_SEC;
+            }
+            w.carryGood = "WOOD"; w.carryAmt = 1;
+            const acc = this.getBuildingAccessTile(b, tm);
+            this.navigateWalkerTo(w, acc.gx, acc.gy, gameCtx);
+            w.fsm = "WC_LOG_TO_HUT";
+          }
+        } else if (w.fsm === "WC_LOG_TO_HUT") {
+          if (this.stepWalkerMovement(w, dt, tm)) {
+            w.fsm = "CRAFTING_WORK"; w.fsmTimer = 1.6; w.produceGood = "WOOD"; w.produceAmt = 3;
+          }
+        }
+        break;
+      }
+
+      case "STONE_QUARRY": {
+        if (w.fsm === "AT_BLDG_DECIDE") {
+          if (b.frontPileStone < 64) { w.fsm = "QUARRY_CUTTING"; w.fsmTimer = 3.2; }
+          else w.state = "IDLE";
+        } else if (w.fsm === "QUARRY_CUTTING") {
+          w.state = "WORK"; w.fsmTimer -= dt;
+          if (this.rng.next() < 0.2) gameCtx.particles.emitWorkChips(b.gx + 1.2, b.gy + 1.2, b.elev, 178, 170, 154);
+          if (w.fsmTimer <= 0) {
+            const cutYield = this.applyNegativeFearBonusYield(w, 2);
+            b.frontPileStone = Math.min(64, b.frontPileStone + cutYield);
+            w.fsm = "AT_BLDG_DECIDE";
+          }
+        }
+        break;
+      }
+
+      case "OX_TETHER": w.state = "IDLE"; break;
+
+      case "IRON_MINE": {
+        if (w.fsm === "AT_BLDG_DECIDE") {
+          if (sm.hasSpaceFor(w.teamId, "IRON", 1)) {
+            w.fsm = "CRAFTING_WORK"; w.fsmTimer = 4.0; w.produceGood = "IRON
